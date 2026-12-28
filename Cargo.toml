@@ -8,6 +8,7 @@ rust-version = "1.85"
 publish = false
 
 [features]
+default = ["dashboard"]
 dashboard = []
 
 [dependencies]

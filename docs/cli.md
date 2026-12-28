@@ -4,8 +4,9 @@
 
 Use `diw` with the [standalone executable](../README.md#build-the-executable).
 In the source checkout, `cargo tracker` runs the same CLI through
-`cargo run --quiet --locked --`. Both forms accept `--config PATH` and
-`--plan PATH` to [choose a project](generalization.md#select-a-project).
+`cargo run --quiet --locked --`. The [default build](../README.md#build-the-executable)
+includes the dashboard and requires Node.js with npm. Both forms accept
+`--config PATH` and `--plan PATH` to [choose a project](generalization.md#select-a-project).
 
 ## Directory projects
 

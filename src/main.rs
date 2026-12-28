@@ -219,7 +219,7 @@ async fn serve(store: Store, port: u16) -> io::Result<()> {
     let plan = &settings.project.roadmap;
     if !cfg!(feature = "dashboard") {
         return Err(io::Error::other(
-            "This CLI-only build has no dashboard. Run npm run package to bundle it.",
+            "This CLI-only build has no dashboard. Rebuild with cargo build --release to include it.",
         ));
     }
     let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port))

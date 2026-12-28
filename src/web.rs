@@ -21,14 +21,19 @@ pub fn router(store: Store, host: String) -> Router {
     let app = app
         .route(
             "/",
-            get(async || axum::response::Html(include_str!("../frontend/dist/index.html"))),
+            get(async || {
+                axum::response::Html(include_str!(concat!(
+                    env!("OUT_DIR"),
+                    "/dashboard/index.html"
+                )))
+            }),
         )
         .route(
             "/app.js",
             get(async || {
                 (
                     [(header::CONTENT_TYPE, "text/javascript")],
-                    include_str!("../frontend/dist/app.js"),
+                    include_str!(concat!(env!("OUT_DIR"), "/dashboard/app.js")),
                 )
             }),
         )
@@ -37,7 +42,7 @@ pub fn router(store: Store, host: String) -> Router {
             get(async || {
                 (
                     [(header::CONTENT_TYPE, "text/css")],
-                    include_str!("../frontend/dist/app.css"),
+                    include_str!(concat!(env!("OUT_DIR"), "/dashboard/app.css")),
                 )
             }),
         )
@@ -46,7 +51,7 @@ pub fn router(store: Store, host: String) -> Router {
             get(async || {
                 (
                     [(header::CONTENT_TYPE, "image/svg+xml")],
-                    include_str!("../frontend/dist/diw.svg"),
+                    include_str!(concat!(env!("OUT_DIR"), "/dashboard/diw.svg")),
                 )
             }),
         );

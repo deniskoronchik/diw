@@ -21,15 +21,20 @@ Run these commands from the repository root.
 
 ```sh
 rustup component add rustfmt clippy
-npm --prefix frontend ci
+cargo build
 npm run check
 ```
+
+Cargo installs frontend dependencies on a fresh checkout and builds the
+dashboard in its own output directory for each profile. Run
+`npm --prefix frontend ci` to refresh dependencies after a lockfile change.
+Use `cargo build --no-default-features` for a CLI-only build.
 
 The check builds the TypeScript dashboard, checks Rust formatting and lint
 warnings, runs the test suite and reads the example roadmap. Git tests create
 temporary repositories. They do not need a remote or a configured author.
 
-Run `npm run package` and `npm run smoke` to test a copied release binary in
+Run `cargo build --release --locked` and `npm run smoke` to test a copied release binary in
 a temporary directory. These checks also run in CI on Linux, macOS and Windows.
 
 For a shorter feedback loop, run `cargo test --locked` for Rust changes
@@ -40,6 +45,7 @@ For experimental writes, follow [the practice workflow](docs/cli.md) on a copy.
 
 | Path | Responsibility |
 | --- | --- |
+| [build.rs](build.rs) | Build dashboard assets for Cargo to embed in the executable |
 | [src/main.rs](src/main.rs) | Select the roadmap, run the CLI or bind the local server |
 | [src/config.rs](src/config.rs) | Read project settings, resolve the roadmap and validate release rules and artwork |
 | [src/plan.rs](src/plan.rs) and [src/plan/](src/plan) | Parse task blocks, validate dependencies, compute progress and edit Markdown |

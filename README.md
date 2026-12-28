@@ -51,13 +51,12 @@ and [version compatibility](docs/versioning.md).
 
 ### Try it from source
 
-From the checkout, use Rust 1.85+ with Cargo. For the dashboard, install
-Node.js with npm (tested with Node.js 24). Git enables commit history.
+Use Rust 1.85+ with Cargo and Node.js with npm (tested with Node.js 24).
+Git enables commit history.
 Use `cargo tracker` in place of `diw` when running the CLI from this checkout.
 
 ```sh
 cargo tracker --plan examples/ROADMAP.md list --ready
-npm --prefix frontend ci
 npm run demo
 ```
 
@@ -67,19 +66,23 @@ on a separate copy.
 
 ### Build the executable
 
-After installing the dashboard dependencies, run the following command
-from the checkout.
+Both Cargo profiles include the dashboard. From the repository root, run
+`cargo build` for a debug binary in `target/debug/` or build a release with
 
 ```sh
-npm run package
+cargo build --release
 ```
 
-Copy `target/release/diw` (Windows uses `diw.exe`) to a directory
-on your PATH. The binary includes the dashboard. It runs without a source
-checkout, Node.js or Rust. Run `diw --help` to see the available commands.
+Cargo runs `npm ci` in `frontend/` on a fresh checkout and rebuilds the
+dashboard when its sources change. `npm run package` remains a shortcut
+for `cargo build --release --locked`.
 
-To install just the CLI from source with Rust, run
-`cargo install --locked --path .`. That build omits the dashboard.
+Copy `target/release/diw` (Windows uses `diw.exe`) to a directory on your
+PATH. It runs without a source checkout, Node.js or Rust. Run `diw --help`
+to see the available commands.
+
+To build just the CLI without Node.js, use `cargo build --no-default-features`
+or install it with `cargo install --locked --path . --no-default-features`.
 
 ## Customize your project
 

@@ -25,7 +25,6 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: rustup default stable
-      - run: npm --prefix frontend ci
+      - run: cargo build --release --locked
       - run: npm run check
-      - run: npm run package
       - run: npm run smoke
