@@ -41,11 +41,30 @@ For a shorter feedback loop, run `cargo test --locked` for Rust changes
 or `npm run build` for the dashboard. Use `npm run demo` to try the example.
 For experimental writes, follow [the practice workflow](docs/cli.md) on a copy.
 
+## Release a version
+
+1. Choose the [application version](docs/versioning.md#application-releases).
+   Set `package.version` in `Cargo.toml` and run `cargo check` to refresh
+   `Cargo.lock`. Review the lockfile diff.
+2. Move the relevant [changelog](CHANGELOG.md) entries under a heading
+   such as `## 0.1.0`. Keep `## Unreleased` for subsequent changes. Describe
+   breaking changes and any explicit migration steps.
+3. Run `npm run check`, `npm run package` and `npm run smoke`. Commit the
+   release changes and verify the [compatibility checks](docs/versioning.md#release-checks)
+   in CI on Windows, Linux and macOS.
+4. From the clean release commit, run `npm run release:tag`. This creates
+   a local annotated tag such as `v0.1.0`. Inspect it with `git show v0.1.0`.
+   The command never pushes or replaces a tag.
+5. When ready to publish, push that specific tag to the release remote.
+   CI checks that the tag matches Cargo and the changelog before building.
+   Wait for all platforms to pass before distributing binaries.
+
 ## Source guide
 
 | Path | Responsibility |
 | --- | --- |
 | [build.rs](build.rs) | Build dashboard assets for Cargo to embed in the executable |
+| [build/version.rs](build/version.rs) | Identify the build and embed Windows version information |
 | [src/main.rs](src/main.rs) | Select the roadmap, run the CLI or bind the local server |
 | [src/config.rs](src/config.rs) | Read project settings, resolve the roadmap and validate release rules and artwork |
 | [src/plan.rs](src/plan.rs) and [src/plan/](src/plan) | Parse task blocks, validate dependencies, compute progress and edit Markdown |

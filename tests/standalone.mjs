@@ -7,6 +7,26 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import test from 'node:test';
 
+const metadata = JSON.parse(execFileSync('cargo', ['metadata', '--locked', '--no-deps', '--format-version', '1']));
+const { version } = metadata.packages.find((pkg) => pkg.name === 'diw');
+
+test('release tags match the application version exactly', () => {
+  const check = (tag) => execFileSync(process.execPath, ['scripts/release-tag.mjs', 'check'], {
+    env: { ...process.env, GITHUB_REF_NAME: tag }, stdio: 'pipe',
+  });
+  check(`v${version}`);
+  assert.throws(() => check(`v${version}-other`), (error) => error.stderr.includes('Expected tag'));
+});
+
+test('Windows file properties identify the release', { skip: process.platform !== 'win32' }, () => {
+  const properties = JSON.parse(execFileSync('powershell.exe', ['-NoProfile', '-Command',
+    '(Get-Item target/release/diw.exe).VersionInfo | Select-Object FileVersion,ProductName,ProductVersion | ConvertTo-Json',
+  ], { windowsHide: true }));
+  assert.equal(properties.ProductName, 'diw');
+  assert.equal(properties.ProductVersion, version);
+  assert.equal(properties.FileVersion, version.split(/[-+]/)[0] + '.0');
+});
+
 test('a copied binary can initialize, serve and edit a roadmap', { timeout: 30000 }, async (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'diw-package-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true, maxRetries: 3 }));
@@ -19,7 +39,7 @@ test('a copied binary can initialize, serve and edit a roadmap', { timeout: 3000
   const save = (name, value) => writeFileSync(join(cwd, name), value);
   const load = (name) => readFileSync(join(cwd, name), 'utf8');
 
-  assert.match(run('--version'), /^diw /);
+  assert.equal(run('--version').trim(), `diw ${version}`);
   const help = run('help');
   assert.equal(run(), help);
   assert.equal(help, run('--help'));
@@ -74,7 +94,9 @@ test('a copied binary can initialize, serve and edit a roadmap', { timeout: 3000
     for (const resource of ['/', '/app.js', '/app.css', '/diw.svg']) {
       const response = await fetch(url + resource);
       assert.equal(response.status, 200);
-      assert.ok((await response.text()).length);
+      const body = await response.text();
+      assert.ok(body.length);
+      if (resource === '/app.js') assert.ok(body.includes(version));
     }
     const plan = await (await fetch(url + '/api/plan')).json();
     assert.equal(plan.version, read('summary').version);

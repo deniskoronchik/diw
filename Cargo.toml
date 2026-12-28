@@ -25,3 +25,6 @@ toml = { version = "1", default-features = false, features = ["std", "parse", "s
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }
+
+[build-dependencies]
+embed-resource = "3.0"

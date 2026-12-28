@@ -93,6 +93,13 @@ header {
   font-weight: 700;
   letter-spacing: -0.45px;
 }
+.app-version {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
 .summary,
 nav,
 .list {

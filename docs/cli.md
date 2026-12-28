@@ -10,6 +10,11 @@ includes the dashboard and requires Node.js with npm. Both forms accept
 
 ## First run
 
+Run `diw --version` or `diw -V` from any directory to identify the installed
+build. The [build identifier](versioning.md#application-releases) also appears
+in the dashboard header. For conditional writes, use the JSON `version` from
+a fresh project read.
+
 Run `diw`, `diw help` or `diw --help` to see all commands and examples
 without opening a project. Only `diw serve` starts the dashboard.
 Use `diw help COMMAND` for a specific command. For example,

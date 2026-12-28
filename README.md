@@ -4,7 +4,7 @@
 task in `.diw/`. The dashboard and CLI share the same files. Review a task’s acceptance
 criteria, implementation and verification notes in the same pull request.
 
-[Quick start](#quick-start) · [Example roadmap](examples/ROADMAP.md) · [Configuration](docs/generalization.md) · [CLI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
+[Quick start](#quick-start) · [Example roadmap](examples/ROADMAP.md) · [Configuration](docs/generalization.md) · [CLI](docs/cli.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ![diw showing six tasks, two ready to start and one release blocker](docs/dashboard.png)
 
@@ -29,6 +29,8 @@ open **TASK-001** and review the first step. Saving writes directly to
 Running `diw` alone prints the same help and examples as `diw help`.
 Only `diw serve` starts the dashboard. Use
 `diw help init` or `diw help serve` to see options for a specific command.
+Run `diw --version` to identify your build. The dashboard shows the same
+version under the project name.
 
 `diw init` creates a [starter roadmap](examples/starter.md) and a
 [diw.toml](examples/diw.toml) configuration file. Existing files are preserved.

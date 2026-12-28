@@ -13,4 +13,5 @@ Include a minimal, anonymized roadmap, the commands or clicks and the resulting 
 
 ## Environment
 
-Give the OS, diw revision, Rust version and, for the dashboard, browser and Node.js versions.
+Include the output of `diw --version`, your OS and, for dashboard issues,
+your browser version. For build issues, include the Rust and Node.js versions.

@@ -43,6 +43,22 @@ fn new_project() -> TempDir {
 }
 
 #[test]
+fn version_matches_the_build_and_new_project_metadata() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    let version = env!("DIW_VERSION");
+    for flag in ["--version", "-V"] {
+        assert_eq!(ok(root, &[flag]).trim(), format!("diw {version}"));
+    }
+    assert_eq!(fs::read_dir(root).unwrap().count(), 0);
+    ok(root, &["init", "--format", "directory"]);
+    let metadata = fs::read_to_string(root.join(".diw/metadata.toml")).unwrap();
+    let fields = toml::from_str::<toml::Table>(&metadata).unwrap();
+    assert_eq!(fields["created_with"].as_str(), Some(version));
+    assert_eq!(fields["schema_version"].as_integer(), Some(1));
+}
+
+#[test]
 fn bare_invocation_prints_help_without_a_project() {
     let tmp = tempdir().unwrap();
     let root = tmp.path();

@@ -1,0 +1,17 @@
+# Changelog
+
+[Versioning policy](docs/versioning.md) · [Release instructions](CONTRIBUTING.md#release-a-version)
+
+## Unreleased
+
+## 0.1.0
+
+- Track tasks in a single Markdown roadmap or an opt-in `.diw/` directory
+  with schema 1. Preview imports, keep the original files and recover
+  interrupted imports.
+- Use the CLI or the embedded local dashboard to inspect dependencies,
+  update progress and review completed work. Both interfaces check for
+  concurrent edits.
+- Run `diw agent` for the bundled workflow or install it with `diw init --agent`.
+- Check the installed version with `diw --version`, in the dashboard header
+  or in the Windows executable properties.

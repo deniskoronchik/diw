@@ -11,7 +11,7 @@ pub(super) fn initial_files(root: &Path) -> Files {
         .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
     let name = root.file_name().and_then(|n| n.to_str()).unwrap_or("diw");
     Files::from([
-        ("metadata.toml".into(),format!("schema_version = 1\ncreated_with = \"{}\"\ncreated_at = {now}\n",env!("CARGO_PKG_VERSION"))),
+        ("metadata.toml".into(),format!("schema_version = 1\ncreated_with = \"{}\"\ncreated_at = {now}\n",env!("DIW_VERSION"))),
         ("config.toml".into(),format!("[project]\nname = {}\nprefix = \"TASK\"\n\n[release]\nblocking_priorities = [\"P0\"]\n",toml_edit::Value::from(name)))
     ])
 }

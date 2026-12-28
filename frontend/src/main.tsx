@@ -97,7 +97,12 @@ function Tracker() {
         <div className="wrap line">
           <div className="brand">
             <img src={appearance?.logo ? artwork('logo') : '/diw.svg'} width="35" height="35" alt="" />
-            <span>{plan?.project.name ?? 'diw'}</span>
+            <span>
+              {plan?.project.name ?? 'diw'}
+              {import.meta.env.VITE_DIW_VERSION && (
+                <small className="app-version">diw v{import.meta.env.VITE_DIW_VERSION}</small>
+              )}
+            </span>
           </div>
           <button disabled={loading || !!editing || creating} onClick={refresh}>
             <svg

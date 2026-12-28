@@ -2,6 +2,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
 
 permissions:
@@ -25,6 +26,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: rustup default stable
+      - name: Verify the release tag against Cargo.toml and CHANGELOG.md
+        if: github.ref_type == 'tag'
+        run: node scripts/release-tag.mjs check
       - run: cargo build --release --locked
       - run: npm run check
       - run: npm run smoke

@@ -20,7 +20,7 @@ const DEFAULT_PORT: u16 = 8787;
 
 #[derive(Parser)]
 #[command(
-    version,
+    version = env!("DIW_VERSION"),
     about,
     after_help = "Getting started
   diw init               Create a starter roadmap
