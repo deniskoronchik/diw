@@ -1,0 +1,71 @@
+# Contributing to diw
+
+Start with the [example roadmap](examples/ROADMAP.md). A useful first change
+might improve a confusing error message, clarify an example or add a test
+for a Markdown edge case.
+
+## Language
+
+Use the project author's preferred language when speaking with them directly.
+Use English for all project files and everything committed to Git. This
+includes file and directory names, code identifiers, comments, configuration,
+documentation, task descriptions, examples and test data.
+
+Write all interface text, commands, options, help text, output, error
+messages and Git commit messages in English.
+
+## Development setup
+
+Use stable Rust with Cargo, rustfmt and Clippy, Git, and Node.js 24 with npm.
+Run these commands from the repository root.
+
+```sh
+rustup component add rustfmt clippy
+npm --prefix frontend ci
+npm run check
+```
+
+The check builds the TypeScript dashboard, checks Rust formatting and lint
+warnings, runs the test suite and reads the example roadmap. Git tests create
+temporary repositories. They do not need a remote or a configured author.
+
+Run `npm run package` and `npm run smoke` to test a copied release binary in
+a temporary directory. These checks also run in CI on Linux, macOS and Windows.
+
+For a shorter feedback loop, run `cargo test --locked` for Rust changes
+or `npm run build` for the dashboard. Use `npm run demo` to try the example.
+For experimental writes, follow [the practice workflow](docs/cli.md) on a copy.
+
+## Source guide
+
+| Path | Responsibility |
+| --- | --- |
+| [src/main.rs](src/main.rs) | Select the roadmap, run the CLI or bind the local server |
+| [src/config.rs](src/config.rs) | Read project settings, resolve the roadmap and validate release rules and artwork |
+| [src/plan.rs](src/plan.rs) and [src/plan/](src/plan) | Parse task blocks, validate dependencies, compute progress and edit Markdown |
+| [src/storage.rs](src/storage.rs) | Check file versions, serialize writers and replace the file |
+| [src/history.rs](src/history.rs) | Match commit subjects and resolve manual links in local Git history |
+| [src/cli.rs](src/cli.rs) and [src/cli/](src/cli) | Handle commands and format text and JSON responses |
+| [src/web.rs](src/web.rs) | Serve the embedded dashboard and configured artwork and handle local API requests |
+| [frontend/src/](frontend/src) | React views, task editor, API types and CSS |
+| [tests/](tests) | CLI integration tests and compatibility data |
+
+Both interfaces go through `Store`. A read parses the Markdown and attaches
+local commit history. A write checks the version, applies the change, parses
+the result and checks the original file again before replacing it. Keep
+format rules in Rust. Review the [TypeScript types](frontend/src/plan.ts)
+when changing JSON.
+
+## Proposing a change
+
+1. For a bug, share a minimal roadmap and the command or clicks that reproduce
+   it. Use [private reporting](SECURITY.md) for security issues.
+2. Keep the change focused. Include tests for new behavior and update the
+   relevant guide or example. Avoid including local plans, logs and build output.
+3. For file edits, check that unrelated text, line endings and prior results
+   survive. For dashboard changes, try both narrow and wide layouts.
+4. In the pull request, explain the user-visible effect, what you tested and
+   any compatibility trade-offs.
+
+Treat contributors with respect, discuss specific behavior and give feedback
+that another person can act on. Contributions are licensed under [MIT](LICENSE).

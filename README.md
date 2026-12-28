@@ -1,0 +1,93 @@
+# diw (Development in Writing)
+
+**Keep your roadmap in Git.** diw turns one Markdown file into a local
+dashboard and a CLI for developers and coding agents. Review a task’s acceptance
+criteria, implementation and verification notes in the same pull request.
+
+[Quick start](#quick-start) · [Example roadmap](examples/ROADMAP.md) · [Configuration](docs/generalization.md) · [CLI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
+
+![diw showing six tasks, two ready to start and one release blocker](docs/dashboard.png)
+
+## Quick start
+
+With the [standalone executable](#build-the-executable) on your PATH, run
+these commands in an empty directory.
+
+```sh
+diw init
+diw list --ready
+diw show TASK-001 --json
+diw serve --port 0
+```
+
+Open the loopback URL printed in your terminal. Select **Ready to start**,
+open **TASK-001** and review the first step. Saving writes directly to
+`ROADMAP.md`. Stop the server with Ctrl+C. The CLI works with the server offline.
+
+`diw init` creates a [starter roadmap](examples/starter.md) and a
+[diw.toml](examples/diw.toml) configuration file. Existing files are preserved.
+To use another roadmap, pass `--plan path/to/tasks.md` to each command.
+
+### Try it from source
+
+From the checkout, use Rust 1.85+ with Cargo. For the dashboard, install
+Node.js with npm (tested with Node.js 24). Git enables commit history.
+Use `cargo tracker` in place of `diw` when running the CLI from this checkout.
+
+```sh
+cargo tracker --plan examples/ROADMAP.md list --ready
+npm --prefix frontend ci
+npm run demo
+```
+
+The [example](examples/ROADMAP.md) has two ready tasks. The demo keeps edits
+in `target/diw-demo.md` across runs. [Try completing a task](docs/cli.md)
+on a separate copy.
+
+### Build the executable
+
+After installing the dashboard dependencies, run the following command
+from the checkout.
+
+```sh
+npm run package
+```
+
+Copy `target/release/diw` (Windows uses `diw.exe`) to a directory
+on your PATH. The binary includes the dashboard. It runs without a source
+checkout, Node.js or Rust. Run `diw --help` to see the available commands.
+
+To install just the CLI from source with Rust, run
+`cargo install --locked --path .`. That build omits the dashboard.
+
+## Customize your project
+
+Only the [Markdown roadmap](docs/format.md) is required. Set a project name,
+choose which tasks block a release or supply your own artwork in
+[diw.toml](docs/generalization.md).
+
+```toml
+[project]
+name = "My Project"
+
+[release]
+exclude_phases = ["Later"]
+blocking_priorities = ["P0"]
+```
+
+## How it works
+
+- **Write tasks in Markdown.** Add phases, dependencies and acceptance criteria
+  in an editor. The CLI and dashboard update status, steps and results in place.
+- **Find ready work.** Run `diw list --ready` to see pending tasks whose
+  dependencies are complete. Run `diw list --blockers` for release blockers.
+- **Coordinate edits.** Pass the latest JSON `version` with `--if-version`.
+  Refresh after external edits. [Coding agents](docs/agent.md) can use the same commands.
+- **Connect commits.** Put a task ID such as `(TASK-001)` in a commit subject.
+  diw reads local history and links GitHub, GitLab and Bitbucket Cloud origins.
+
+See the [source guide](CONTRIBUTING.md#source-guide) and [security policy](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © 2026 diw contributors.

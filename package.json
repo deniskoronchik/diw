@@ -1,0 +1,16 @@
+{
+  "name": "diw",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix frontend run build",
+    "start": "npm run build && cargo run --locked --features dashboard -- serve",
+    "package": "npm run build && cargo build --release --locked --features dashboard",
+    "smoke": "node --test tests/standalone.mjs",
+    "check": "npm run build && cargo fmt --check && cargo clippy --locked --all-targets --features dashboard -- -D warnings && cargo test --locked --features dashboard && cargo tracker summary --config examples/diw.toml",
+    "predemo": "node -e \"const fs = require('node:fs'); fs.mkdirSync('target', {recursive:true}); fs.cpSync('examples/ROADMAP.md', 'target/diw-demo.md', {force:false})\"",
+    "demo": "npm start -- --plan target/diw-demo.md --port 0",
+    "release:tracker": "npm start --",
+    "release:check": "npm run check"
+  }
+}

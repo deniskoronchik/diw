@@ -1,0 +1,4 @@
+interface:
+  display_name: "Track Release Tasks"
+  short_description: "Find ready work and update tasks with cargo tracker"
+  default_prompt: "Use $track-release-tasks to show ready release tasks and their dependencies."

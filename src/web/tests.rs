@@ -1,0 +1,390 @@
+use super::*;
+use crate::config::Selection;
+use axum::body::{to_bytes, Body};
+use serde_json::{json, Value};
+use std::{fs, path::PathBuf};
+use tempfile::TempDir;
+use tower::ServiceExt;
+
+const HOST: &str = "127.0.0.1:9876";
+
+const SOURCE: &str = "# Sample plan
+
+Keep this comment.
+
+## 00 — Release
+
+### WEB-001 — First
+
+- Status: todo
+- Priority: P0
+- Depends on: none
+- Acceptance: A check.
+- Evidence: —
+
+### WEB-002 — Second
+
+- Status: todo
+- Priority: P1
+- Depends on: WEB-001
+- Acceptance: Another check.
+- Evidence: —
+
+## 12 — Later
+
+### WEB-003 — Third
+
+- Status: todo
+- Priority: P1
+- Depends on: WEB-002
+- Acceptance: Observe.
+- Evidence: —";
+
+struct Fixture {
+    _dir: TempDir,
+    file: PathBuf,
+    app: Router,
+}
+
+fn test_router(file: &std::path::Path) -> Router {
+    router(
+        Store::new(Selection {
+            config: file.parent().unwrap().join("diw.toml"),
+            plan: Some(file.to_owned()),
+            explicit: false,
+        }),
+        HOST.into(),
+    )
+}
+
+impl Fixture {
+    fn new(source: &str) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("plan.md");
+        fs::write(&file, source).unwrap();
+        let app = test_router(&file);
+        Self {
+            _dir: dir,
+            file,
+            app,
+        }
+    }
+
+    async fn read(&self) -> Value {
+        let request = Request::get("/api/plan")
+            .header(header::HOST, HOST)
+            .body(Body::empty())
+            .unwrap();
+        let response = self.app.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        serde_json::from_slice(&to_bytes(response.into_body(), 10000).await.unwrap()).unwrap()
+    }
+
+    async fn patch(&self, version: &Value, status: &str, evidence: &str) -> StatusCode {
+        let mut body = json!({"status":status,"evidence":evidence,"version":version});
+        if status == "done" {
+            body["result"] =
+                json!({"changes":"Added retries.","review":"Check limits.","questions":"None"});
+        }
+        self.send(body).await
+    }
+
+    async fn send(&self, body: Value) -> StatusCode {
+        let request = Request::patch("/api/tasks/WEB-001")
+            .header(header::HOST, HOST)
+            .header(header::ORIGIN, format!("http://{HOST}"))
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        self.app.clone().oneshot(request).await.unwrap().status()
+    }
+}
+
+#[tokio::test]
+async fn updates_preserve_format_and_recompute_dependencies_after_restart() {
+    for source in [SOURCE.into(), SOURCE.replace('\n', "\r\n")] {
+        let mut f = Fixture::new(&source);
+        let before = f.read().await;
+        assert_eq!(before["summary"]["total"], 3);
+        assert_eq!(before["summary"]["blockers"], 1);
+        assert_eq!(before["phases"][0]["tasks"][1]["available"], false);
+        assert_eq!(
+            f.patch(&before["version"], "done", "Checks passed").await,
+            StatusCode::OK
+        );
+        let result = "Evidence: Checks passed\n- What changed: Added retries.\n- Review notes: Check limits.\n- Open questions: None";
+        let newline = if source.contains("\r\n") {
+            "\r\n"
+        } else {
+            "\n"
+        };
+        let expected = source.replacen("Status: todo", "Status: done", 1).replacen(
+            "Evidence: —",
+            &result.replace('\n', newline),
+            1,
+        );
+        assert_eq!(fs::read_to_string(&f.file).unwrap(), expected);
+        f.app = test_router(&f.file);
+        let after = f.read().await;
+        assert_eq!(
+            after["phases"][0]["tasks"][0]["result"]["review"],
+            "Check limits."
+        );
+        assert_eq!(after["summary"]["done"], 1);
+        assert_eq!(after["summary"]["blockers"], 0);
+        assert_eq!(after["phases"][0]["tasks"][1]["available"], true);
+    }
+}
+
+#[tokio::test]
+async fn requires_results_on_completion_but_allows_edits_to_legacy_tasks() {
+    let f = Fixture::new(SOURCE);
+    let body = json!({"status":"done","evidence":"Passed","version":f.read().await["version"]});
+    assert_eq!(f.send(body.clone()).await, StatusCode::UNPROCESSABLE_ENTITY);
+    for bad in ["", "  ", "—", "None\n- Commits: invalid"] {
+        let mut invalid = body.clone();
+        invalid["result"] = json!({"changes":"Fixed","review":"None","questions":bad});
+        assert_eq!(f.send(invalid).await, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    assert_eq!(fs::read_to_string(&f.file).unwrap(), SOURCE);
+    let legacy = SOURCE.replacen("Status: todo", "Status: done", 1).replacen(
+        "Evidence: —",
+        "Evidence: Passed",
+        1,
+    );
+    let f = Fixture::new(&legacy);
+    let mut edit = body;
+    edit["version"] = f.read().await["version"].clone();
+    assert_eq!(f.send(edit).await, StatusCode::OK);
+    assert_eq!(fs::read_to_string(&f.file).unwrap(), legacy);
+}
+
+#[tokio::test]
+async fn steps_can_be_edited_and_removed_without_losing_other_fields() {
+    let source = SOURCE.replacen("Evidence: —", &format!("Evidence: Verified\n- Commits: {}\n- What changed: Tested\n- Review notes: None\n- Open questions: None", "a".repeat(40)), 1).replace('\n', "\r\n");
+    let f = Fixture::new(&source);
+    let before = f.read().await;
+    let mut body = json!({
+        "version": before["version"], "status": "todo", "evidence": "Verified",
+        "steps":[{"title":"Test road — narrow screens", "status":"todo"}]
+    });
+    assert_eq!(f.send(body.clone()).await, StatusCode::OK);
+    let added = f.read().await;
+    assert_eq!(added["phases"][0]["tasks"][0]["steps"], body["steps"]);
+    assert_eq!(f.send(body.clone()).await, StatusCode::CONFLICT);
+    body["version"] = added["version"].clone();
+    body["steps"][0]["title"] = json!("Road\n- Status: done");
+    assert_eq!(f.send(body.clone()).await, StatusCode::UNPROCESSABLE_ENTITY);
+    for invalid in ["blocked", "in_progress"] {
+        body["steps"] = json!([{"status":invalid,"title":"Verify parallax"}]);
+        assert_eq!(f.send(body.clone()).await, StatusCode::UNPROCESSABLE_ENTITY);
+    }
+    body["steps"] = json!([{"status":"todo","title":"Verify parallax"}]);
+    body["status"] = json!("done");
+    body["result"] = before["phases"][0]["tasks"][0]["result"].clone();
+    assert_eq!(f.send(body.clone()).await, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(f.read().await, added);
+    body["status"] = json!("todo");
+    assert_eq!(f.send(body.clone()).await, StatusCode::OK);
+    let edited = f.read().await;
+    assert_eq!(edited["phases"][0]["tasks"][0]["steps"], body["steps"]);
+    assert_eq!(
+        f.patch(&edited["version"], "in_progress", "Verified").await,
+        StatusCode::OK
+    );
+    let updated = f.read().await;
+    assert_eq!(updated["phases"][0]["tasks"][0]["steps"], body["steps"]);
+    body["version"] = updated["version"].clone();
+    body["steps"] = json!([]);
+    assert_eq!(f.send(body).await, StatusCode::OK);
+    assert_eq!(fs::read_to_string(f.file).unwrap(), source);
+}
+
+#[tokio::test]
+async fn patch_preserves_existing_links_until_explicitly_removed() {
+    let hash = "b".repeat(40);
+    let f = Fixture::new(&format!("{SOURCE}\n- Commits: {hash}"));
+    let before = f.read().await;
+    let request = |version: &Value, commits: Option<Vec<&str>>| {
+        let mut body = json!({"status":"todo","evidence":"", "version": version});
+        if let Some(hashes) = commits {
+            body["commits"] = json!(hashes);
+        }
+        Request::patch("/api/tasks/WEB-003")
+            .header(header::HOST, HOST)
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap()
+    };
+    let response = f
+        .app
+        .clone()
+        .oneshot(request(&before["version"], None))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let current = f.read().await;
+    assert_eq!(current["phases"][1]["tasks"][0]["commits"][0]["hash"], hash);
+    let invalid = f
+        .app
+        .clone()
+        .oneshot(request(&current["version"], Some(vec!["not-a-hash"])))
+        .await
+        .unwrap();
+    assert_eq!(invalid.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(current, f.read().await);
+    let removed = f
+        .app
+        .clone()
+        .oneshot(request(&current["version"], Some(vec![])))
+        .await
+        .unwrap();
+    assert_eq!(removed.status(), StatusCode::OK);
+    assert_eq!(
+        f.read().await["phases"][1]["tasks"][0]["commits"],
+        json!([])
+    );
+}
+
+#[tokio::test]
+async fn rejects_stale_edits_and_serializes_simultaneous_writes() {
+    let f = Fixture::new(SOURCE);
+    let version = &f.read().await["version"];
+    fs::write(&f.file, format!("{SOURCE}\nNew note")).unwrap();
+    assert_eq!(
+        f.patch(version, "in_progress", "").await,
+        StatusCode::CONFLICT
+    );
+    let version = &f.read().await["version"];
+    let (a, b) = tokio::join!(
+        f.patch(version, "done", "Verified"),
+        f.patch(version, "blocked", "Needs review")
+    );
+    assert!([a, b].contains(&StatusCode::OK));
+    assert!([a, b].contains(&StatusCode::CONFLICT));
+    assert!(fs::read_to_string(&f.file).unwrap().ends_with("New note"));
+}
+
+#[tokio::test]
+async fn invalid_edits_and_foreign_origins_never_write() {
+    let f = Fixture::new(SOURCE);
+    let version = &f.read().await["version"];
+    for (status, evidence) in [
+        ("done", ""),
+        ("blocked", "—"),
+        ("todo", "a\nb"),
+        ("bad", "test"),
+    ] {
+        assert_eq!(
+            f.patch(version, status, evidence).await,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+    }
+    for (host, origin) in [
+        (HOST, "https://example.org"),
+        (HOST, "http://127.0.0.1:8787"),
+        ("127.0.0.1:8787", "http://127.0.0.1:8787"),
+        ("example.org", "http://127.0.0.1:8787"),
+    ] {
+        let request = Request::patch("/api/tasks/WEB-001")
+            .header(header::HOST, host)
+            .header(header::ORIGIN, origin)
+            .body(Body::empty())
+            .unwrap();
+        assert_eq!(
+            f.app.clone().oneshot(request).await.unwrap().status(),
+            StatusCode::FORBIDDEN
+        );
+    }
+    assert_eq!(fs::read_to_string(f.file).unwrap(), SOURCE);
+}
+
+#[test]
+fn rejects_malformed_or_detached_steps_in_the_plan() {
+    for line in [
+        "- Step: in_progress — Check the road",
+        "- Step: blocked — Check trees",
+        "- Step: done — ",
+        "- Step: todo",
+        "\n- Step: todo — Detached",
+        "- Step: done — First\n\n- Step: todo — Second",
+    ] {
+        assert!(Plan::parse(&format!("{SOURCE}\n{line}")).is_err());
+    }
+}
+
+#[test]
+fn rejects_broken_dependency_graphs() {
+    for bad in [
+        SOURCE.replace("WEB-002", "WEB-001"),
+        SOURCE.replace("Depends on: none", "Depends on: WEB-002"),
+        SOURCE.replace("Depends on: none", "Depends on: UNKNOWN"),
+    ] {
+        assert!(Plan::parse(&bad).is_err());
+    }
+}
+
+#[tokio::test]
+async fn dashboard_reloads_scope_and_refuses_a_stale_edit() {
+    let f = Fixture::new(include_str!("../../examples/ROADMAP.md"));
+    let before = f.read().await;
+    assert_eq!(before["summary"]["total"], 6);
+    let config = f._dir.path().join("diw.toml");
+    fs::write(
+        config,
+        "[project]\nname='Demo'\n[release]\nexclude_phases=['Backlog']\nblocking_priorities=['P1']",
+    )
+    .unwrap();
+    let current = f.read().await;
+    assert_eq!(current["project"]["name"], "Demo");
+    assert_eq!(current["summary"]["total"], 5);
+    assert_eq!(current["summary"]["blockers"], 3);
+    assert_eq!(current["phases"][2]["release"], false);
+    assert_eq!(current["phases"][0]["tasks"][1]["blocker"], false);
+    assert_eq!(current["phases"][0]["tasks"][2]["blocker"], true);
+    let request = Request::patch("/api/tasks/EXP-002")
+        .header(header::HOST, HOST)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(
+            json!({"version":before["version"],"status":"in_progress","evidence":""}).to_string(),
+        ))
+        .unwrap();
+    assert_eq!(
+        f.app.clone().oneshot(request).await.unwrap().status(),
+        StatusCode::CONFLICT
+    );
+    assert_eq!(f.read().await, current);
+}
+
+#[tokio::test]
+async fn only_named_project_images_are_served() {
+    let f = Fixture::new(SOURCE);
+    fs::write(
+        f._dir.path().join("diw.toml"),
+        "[appearance]\nlogo='logo.svg'\nmascot='plan.md'",
+    )
+    .unwrap();
+    fs::write(f._dir.path().join("logo.svg"), "<svg/>").unwrap();
+    for (uri, status) in [
+        ("/artwork/logo", StatusCode::OK),
+        ("/artwork/mascot", StatusCode::NOT_FOUND),
+        ("/artwork/banner", StatusCode::NOT_FOUND),
+        ("/artwork/plan.md", StatusCode::NOT_FOUND),
+        ("/logo.svg", StatusCode::NOT_FOUND),
+        ("/plan.md", StatusCode::NOT_FOUND),
+        ("/diw.toml", StatusCode::NOT_FOUND),
+    ] {
+        let request = Request::get(uri)
+            .header(header::HOST, HOST)
+            .body(Body::empty())
+            .unwrap();
+        let response = f.app.clone().oneshot(request).await.unwrap();
+        assert_eq!(response.status(), status, "{uri}");
+        if status == StatusCode::OK {
+            assert_eq!(response.headers()[header::CONTENT_TYPE], "image/svg+xml");
+            assert!(response
+                .headers()
+                .contains_key(header::CONTENT_SECURITY_POLICY));
+        }
+    }
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+target/
+.*.md.lock*
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+
+# Local assets and old build output from the original extraction.
+/frontend/release-tracker/

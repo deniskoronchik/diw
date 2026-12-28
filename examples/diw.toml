@@ -1,0 +1,17 @@
+# All settings are optional. Paths are relative to this file.
+[project]
+# name = "My Project"       # Defaults to the directory name
+roadmap = "ROADMAP.md"
+
+[appearance]
+title = "Release tracker"
+subtitle = ""
+accent = "#5846c6"
+# logo = ".diw/logo.svg"
+# favicon = ".diw/favicon.svg"
+# banner = ".diw/banner.webp"
+# mascot = ".diw/mascot.png"
+
+[release]
+exclude_phases = []        # For example, ["Later", "Ideas"]
+blocking_priorities = ["P0"]

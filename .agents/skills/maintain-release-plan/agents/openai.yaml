@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maintain Release Plan"
+  short_description: "Edit roadmap tasks and verify their dependencies"
+  default_prompt: "Use $maintain-release-plan to review the release plan for missing dependencies and duplicate tasks."

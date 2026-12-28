@@ -1,0 +1,156 @@
+# Configure a diw project
+
+[Quick start](../README.md) · [TOML template](../examples/diw.toml) · [Roadmap format](format.md) · [CLI reference](cli.md)
+
+A project only needs a [Markdown roadmap](../examples/starter.md). diw reads
+`ROADMAP.md` in the working directory by default. The dashboard and CLI use the
+same file, release rules and version.
+
+## First session
+
+Run these commands in a project directory with the [standalone executable](../README.md#build-the-executable)
+on your PATH.
+
+```sh
+diw init
+diw list --ready --json
+diw show TASK-001 --json
+diw serve --port 0
+```
+
+In an empty directory, `init` creates a starter roadmap with two tasks and
+a commented `diw.toml`. Repeating it preserves existing files. If you have
+a compatible roadmap already, skip initialization. The first task in the
+starter plan is ready. Finishing it makes the second task available.
+
+To try the template on the bundled example from the source checkout, run
+`cargo tracker --config examples/diw.toml summary --json`. The unmodified
+example counts all six tasks, with one complete and two ready.
+
+## Select a project
+
+If you already have a project configuration under another name, rename it
+to `diw.toml` in the same directory or pass its path with `--config` on every
+command. Your roadmap and artwork can stay where they are.
+
+| Input | Resolution |
+| --- | --- |
+| No options | Use `./diw.toml` if present. Otherwise use built-in defaults. |
+| `--config PATH` | Read this file instead. Its directory becomes the project root. |
+| `project.roadmap` | Resolve from the project root. Defaults to `ROADMAP.md`. |
+| `--plan PATH` | Override the roadmap for this command. Resolve from the current working directory. |
+| Artwork paths | Resolve inside the project root, even when the roadmap lives elsewhere. |
+
+For example, run both commands from a parent directory to select the same project.
+
+```sh
+diw --config ./project/diw.toml summary --json
+diw --config ./project/diw.toml serve
+```
+
+`init --plan PATH` creates only the requested roadmap unless you also ask for agent
+instructions. It leaves configuration alone. A missing explicit configuration
+file is an error for read, write and serve commands.
+
+## Configure the dashboard
+
+The smallest customization is a project name.
+
+```toml
+[project]
+name = "My Project"
+```
+
+The following example works with a standard roadmap. Uncomment image settings
+only after adding the corresponding files.
+
+```toml
+[project]
+name = "My Project"
+roadmap = "ROADMAP.md"
+
+[appearance]
+title = "Release tracker"
+subtitle = "Milestone 1"
+accent = "#0b9584"
+# logo = ".diw/logo.svg"
+# favicon = ".diw/favicon.svg"
+# banner = ".diw/banner.webp"
+# mascot = ".diw/mascot.png"
+
+[release]
+exclude_phases = ["Later"]
+blocking_priorities = ["P0", "P1"]
+```
+
+| Setting | Effect |
+| --- | --- |
+| `project.name` | Header and browser tab. Defaults to the project directory name. |
+| `appearance.title` | Main heading and browser tab. Defaults to “Release tracker”. |
+| `appearance.subtitle` | Optional line above the heading. Empty by default. |
+| `appearance.accent` | Six-digit hex color. Controls and progress indicators use contrasting shades. |
+| `appearance.logo` and `appearance.favicon` | Separate header and tab images. Each defaults to the diw icon. |
+| `appearance.banner` | Background image behind the live heading, percentage and progress bar. |
+| `appearance.mascot` | Independent image to the right of the heading. Hidden at widths up to 760 px. |
+
+The server exposes only configured images at `/artwork/logo`, `/artwork/favicon`,
+`/artwork/banner` and `/artwork/mascot`. Use SVG, PNG, JPEG, WebP, GIF or ICO.
+Keep files inside the project. Absolute paths, parent traversal and symlinks
+that resolve outside the project are unsupported. The dashboard listens on
+`127.0.0.1`, using port 8787 by default. Use `--port 0` for a free port.
+
+## Define the release
+
+By default **every phase counts** and every unfinished **P0** task in scope
+blocks release. Use exact phase IDs in `exclude_phases`. All phases accept
+P0, P1 and P2. Set `blocking_priorities = []` to disable priority-based blockers.
+
+Each in-scope task counts once. Two completed steps out of three give 66%
+step progress while the task stays unfinished. A task marked `blocked` needs
+a reason. A task marked `todo` is ready when all dependencies are done,
+including dependencies in excluded phases.
+
+For example, with the settings above, an unfinished P1 task in a phase called
+`Core` counts as a release blocker. The same task in `Later` does not. You can
+still inspect it with `diw list --phase Later` or `diw list --all`.
+
+```sh
+diw summary --json
+diw list --blockers --json
+diw list --ready --json
+diw list --all --priority P2 --json
+```
+
+The dashboard reads the same counts, phase inclusion and per-task blocker flags
+as the CLI. Click **Refresh** after editing the configuration. The version
+covers the entire Markdown file, the selected path and the effective settings.
+A stale write is rejected. Re-read the task before retrying.
+
+## Migrate an existing roadmap
+
+1. Copy your Markdown file into an isolated directory and run
+   `diw --plan PATH list --all --json`.
+2. Point `project.roadmap` at that file. List previously deferred phase IDs in
+   `release.exclude_phases`. Set `blocking_priorities` to the priorities you used.
+3. Compare task IDs, dependencies, step progress, evidence, commit links and
+   totals against the old plan. Inspect a completed task with `diw show ID --json`.
+4. Run `diw serve` and compare the summary. Make a trial edit on the copy,
+   inspect the Markdown diff and check it with the CLI.
+
+diw reads the existing task format directly. Manual commit hashes stay in
+Markdown. Automatic commit links require the relevant local Git history.
+
+## Add agent instructions
+
+Installation is optional. Choose one command or repeat for several tools.
+Existing files are preserved, including host instructions such as `AGENTS.md`
+and `CLAUDE.md`.
+
+| Command | Destination |
+| --- | --- |
+| `diw init --agent codex` | `.agents/skills/diw/SKILL.md` |
+| `diw init --agent claude` | `.claude/skills/diw/SKILL.md` |
+| `diw init --agent generic` | `.diw/AGENT.md` |
+
+Read the [portable instructions](agent.md) before installation. They cover
+ready work, conditional edits, steps, evidence and maintaining dependencies.
