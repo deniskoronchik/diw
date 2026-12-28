@@ -172,7 +172,10 @@ h1 {
   color: #f1eefc;
 }
 .hero b {
-  font-size: 18px;
+  font-size: clamp(36px, 5vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
   color: white;
 }
 progress {
