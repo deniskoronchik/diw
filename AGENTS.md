@@ -23,6 +23,13 @@ Follow the [project language policy](CONTRIBUTING.md#language).
 - Keep changes focused. Follow local style, preserve unrelated work and
   remove code made obsolete by your change. Commit only when authorized.
 
+## Local development
+
+- Keep local test projects, experiments and intermediate files in purpose-specific
+  subdirectories under the repository's `.dev/` directory, such as
+  `.dev/playground/<project>/` and `.dev/snapshots/<project>/`.
+- Keep `.dev/` ignored by Git. Never stage or commit its contents.
+
 ## Code organization
 
 - Choose the simplest design that meets the request. Keep modules cohesive,

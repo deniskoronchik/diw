@@ -1,6 +1,7 @@
 node_modules/
 dist/
 target/
+/.dev/
 .*.md.lock*
 .env
 .env.*
