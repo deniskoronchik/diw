@@ -10,23 +10,51 @@ criteria, implementation and verification notes in the same pull request.
 
 ## Quick start
 
-With the [standalone executable](#build-the-executable) on your PATH, run
-these commands in an empty directory.
+Put the [standalone executable](#build-the-executable) on your PATH. It
+includes the CLI, dashboard, starter files and agent instructions. If you
+keep the executable in the project root, use `.\diw.exe` in PowerShell
+or `./diw` on macOS and Linux. Try these commands in an empty directory.
 
 ```sh
 diw init
 diw list --ready
 diw show TASK-001 --json
-diw serve --port 0
+diw serve
 ```
 
-Open the loopback URL printed in your terminal. Select **Ready to start**,
+Open the URL printed in your terminal. Select **Ready to start**,
 open **TASK-001** and review the first step. Saving writes directly to
 `ROADMAP.md`. Stop the server with Ctrl+C. The CLI works with the server offline.
+
+Running `diw` alone prints the same help and examples as `diw help`.
+Only `diw serve` starts the dashboard. Use
+`diw help init` or `diw help serve` to see options for a specific command.
 
 `diw init` creates a [starter roadmap](examples/starter.md) and a
 [diw.toml](examples/diw.toml) configuration file. Existing files are preserved.
 To use another roadmap, pass `--plan path/to/tasks.md` to each command.
+
+### Give your agent the workflow
+
+Paste this into the chat or add it once to the project's `AGENTS.md`,
+`CLAUDE.md` or equivalent instructions.
+
+> We track tasks with diw. Run `diw agent` from the project root and follow
+> its workflow for planning, implementation and progress reports.
+
+Try asking “Which tasks are ready and what would you verify first?” Then
+ask “Implement TASK-001, verify it, record the result and stop.” For an
+existing project, use a real task ID. [Install a project skill](docs/generalization.md#add-agent-instructions)
+with `diw init --agent codex` or `diw init --agent claude` if you prefer
+to keep a copy of the instructions in Git.
+
+### Choose the dashboard port
+
+| Command | Behavior on `127.0.0.1` |
+| --- | --- |
+| `diw serve` | Try 8787, then choose a free port if busy. |
+| `diw serve --port 9000` | Use exactly 9000 or report a conflict. |
+| `diw serve --port 0` | Ask the operating system for any free port. |
 
 ### One file per task
 
@@ -38,7 +66,7 @@ diw create TASK-001 "Check the first export" --priority P1
 diw next --actor alex
 diw start TASK-001 --actor alex
 diw check
-diw serve --port 0
+diw serve
 ```
 
 Run [`diw check`](docs/cli.md#check-a-project) after manual edits or merges.

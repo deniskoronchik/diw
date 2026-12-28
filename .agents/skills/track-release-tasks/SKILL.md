@@ -7,6 +7,11 @@ description: Use the diw release tracker to report progress, find ready work, in
 
 Run `cargo tracker` from the repository root. The CLI reads `diw.toml` when present and defaults to `ROADMAP.md`. Keep any `--config PATH` and `--plan PATH` overrides consistent across commands. For a standalone binary, replace `cargo tracker` with `diw`. For progress reports, planning and investigation, use only read commands.
 
+With the standalone executable, `diw agent` prints the bundled workflow
+without reading the project. Task commands work while the dashboard is
+offline. When asked to show the dashboard, run `diw serve` and share the
+URL it prints. The port can change if 8787 is busy.
+
 ## Directory projects
 
 Run `cargo tracker check --json` after imports, manual edits or merges.

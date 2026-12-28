@@ -15,8 +15,22 @@ use std::{
 };
 use storage::Store;
 
+const AGENT_GUIDE: &str = include_str!("../docs/agent.md");
+const DEFAULT_PORT: u16 = 8787;
+
 #[derive(Parser)]
-#[command(version, about)]
+#[command(
+    version,
+    about,
+    after_help = "Getting started
+  diw init               Create a starter roadmap
+  diw agent              Read the workflow for coding agents
+  diw list --ready       Find tasks you can start
+  diw serve              Start the dashboard in the standalone build
+  diw serve --port 0     Use any free port
+
+Run diw help <COMMAND> for details, e.g. diw help init."
+)]
 struct Options {
     /// Override the roadmap path from the current directory.
     #[arg(long, global = true)]
@@ -30,9 +44,9 @@ struct Options {
     /// Directory task owner for next and start.
     #[arg(long, global = true)]
     actor: Option<String>,
-    /// Dashboard port on 127.0.0.1. Use 0 to choose a free port.
-    #[arg(long, global = true, default_value_t = 8787)]
-    port: u16,
+    /// Pin the dashboard port or use 0 for a free port. By default try 8787, then a free port.
+    #[arg(long, global = true)]
+    port: Option<u16>,
     /// Emit one JSON document for a task command or project check.
     #[arg(long, global = true)]
     json: bool,
@@ -48,9 +62,12 @@ enum Mode {
     Init {
         #[arg(long, value_enum)]
         format: Option<Format>,
+        /// Install the bundled workflow without replacing existing instructions.
         #[arg(long, value_enum)]
         agent: Option<Agent>,
     },
+    /// Print the bundled agent workflow without reading or changing a project.
+    Agent,
     /// Import a single-file roadmap into .diw without changing the source.
     Import {
         source: PathBuf,
@@ -59,7 +76,7 @@ enum Mode {
     },
     /// Resume an interrupted installation using the reported backup directory.
     Recover { backup: PathBuf },
-    /// Open the local dashboard server.
+    /// Start the local dashboard and print the URL to open.
     Serve,
     #[command(hide = true)]
     Cli {
@@ -91,7 +108,11 @@ fn cli_arguments_are_consistent() {
 }
 
 fn main() -> ExitCode {
-    match run(Options::parse()) {
+    let mut args: Vec<_> = std::env::args_os().collect();
+    if args.len() == 1 {
+        args.push("--help".into());
+    }
+    match run(Options::parse_from(args)) {
         Ok(code) => code,
         Err(error) => {
             eprintln!("{error}");
@@ -101,6 +122,10 @@ fn main() -> ExitCode {
 }
 
 fn run(options: Options) -> io::Result<ExitCode> {
+    if matches!(options.mode, Some(Mode::Agent)) {
+        io::stdout().write_all(AGENT_GUIDE.as_bytes())?;
+        return Ok(ExitCode::SUCCESS);
+    }
     let mut root = std::env::current_dir()?;
     let directory = options.project.is_some();
     if let Some(path) = options.project {
@@ -165,16 +190,16 @@ fn run(options: Options) -> io::Result<ExitCode> {
                 create(&selection.config, include_str!("../examples/diw.toml"))?;
             }
         }
-        if let Some(agent) = agent {
-            let path = match agent {
-                Agent::Codex => ".agents/skills/diw/SKILL.md",
-                Agent::Claude => ".claude/skills/diw/SKILL.md",
-                Agent::Generic => ".diw/AGENT.md",
-            };
-            create(
-                &selection.root().join(path),
-                include_str!("../docs/agent.md"),
-            )?;
+        let guide = agent.map(|agent| match agent {
+            Agent::Codex => ".agents/skills/diw/SKILL.md",
+            Agent::Claude => ".claude/skills/diw/SKILL.md",
+            Agent::Generic => ".diw/AGENT.md",
+        });
+        if let Some(path) = guide {
+            create(&selection.root().join(path), AGENT_GUIDE)?;
+        }
+        if !options.json {
+            next_steps(use_directory, guide, directory || legacy);
         }
         return Ok(ExitCode::SUCCESS);
     }
@@ -184,10 +209,10 @@ fn run(options: Options) -> io::Result<ExitCode> {
     }
     let store = store?;
     let command = match options.mode {
-        None if !cfg!(feature = "dashboard") || options.json => None,
+        Some(Mode::Serve) => return serve(store, options.port).map(|()| ExitCode::SUCCESS),
         Some(Mode::Task(command)) => Some(command),
         Some(Mode::Cli { command }) => command,
-        _ => return serve(store, options.port).map(|()| ExitCode::SUCCESS),
+        _ => None,
     };
     Ok(cli::Options {
         actor: options.actor,
@@ -195,6 +220,30 @@ fn run(options: Options) -> io::Result<ExitCode> {
         json: options.json,
     }
     .run(store))
+}
+
+fn next_steps(directory: bool, guide: Option<&str>, custom_selection: bool) {
+    println!();
+    if custom_selection {
+        println!("Keep the same --project, --plan or --config options on project commands.");
+    }
+    if directory {
+        println!("Create a task with a new ID, e.g. diw create TASK-001 \"Describe the project\"");
+    } else {
+        println!("Find available tasks with diw list --ready");
+    }
+    if cfg!(feature = "dashboard") {
+        println!("Start the dashboard with diw serve (optional: --port 9000 or --port 0).");
+    }
+    println!("Run diw help for all commands or diw help <COMMAND> for details.");
+    println!("Tell your agent:");
+    match guide {
+        Some(path) => println!("  Read {path} and follow its workflow for diw tasks."),
+        None => {
+            println!("  Run diw agent and follow its workflow for diw tasks.");
+            println!("Optional: run diw init --agent codex (also available: claude, generic).");
+        }
+    }
 }
 
 fn create(path: &Path, contents: &str) -> io::Result<()> {
@@ -213,8 +262,29 @@ fn create(path: &Path, contents: &str) -> io::Result<()> {
     Ok(())
 }
 
+async fn dashboard_listener(
+    port: Option<u16>,
+    preferred: u16,
+) -> io::Result<tokio::net::TcpListener> {
+    let bind = |port| tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port));
+    match bind(port.unwrap_or(preferred)).await {
+        Err(error) if error.kind() == io::ErrorKind::AddrInUse => {
+            if let Some(port) = port {
+                return Err(io::Error::new(
+                    error.kind(),
+                    format!("Port {port} is busy. Run diw serve --port 0 to choose a free port."),
+                ));
+            }
+            let listener = bind(0).await?;
+            eprintln!("Port {preferred} is busy. Using a free port.");
+            Ok(listener)
+        }
+        result => result,
+    }
+}
+
 #[tokio::main]
-async fn serve(store: Store, port: u16) -> io::Result<()> {
+async fn serve(store: Store, port: Option<u16>) -> io::Result<()> {
     let settings = store.read().map_err(io::Error::other)?.settings;
     let plan = &settings.project.roadmap;
     if !cfg!(feature = "dashboard") {
@@ -222,19 +292,28 @@ async fn serve(store: Store, port: u16) -> io::Result<()> {
             "This CLI-only build has no dashboard. Rebuild with cargo build --release to include it.",
         ));
     }
-    let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port))
-        .await
-        .map_err(|error| {
-            if error.kind() == io::ErrorKind::AddrInUse {
-                io::Error::new(
-                    error.kind(),
-                    format!("Port {port} is busy. Use --port 0 to choose a free port."),
-                )
-            } else {
-                error
-            }
-        })?;
+    let listener = dashboard_listener(port, DEFAULT_PORT).await?;
     let host = listener.local_addr()?.to_string();
-    println!("diw at http://{} using {}", host, plan.display());
+    println!("Open http://{host} in your browser.");
+    println!("Tracking {}. Press Ctrl+C to stop.", plan.display());
     axum::serve(listener, web::router(store, host)).await
+}
+
+#[tokio::test]
+async fn only_an_implicit_port_can_fall_back_when_busy() {
+    let first = dashboard_listener(Some(0), DEFAULT_PORT).await.unwrap();
+    let addr = first.local_addr().unwrap();
+    assert!(addr.ip().is_loopback());
+    assert_ne!(addr.port(), 0);
+
+    let other = dashboard_listener(None, addr.port()).await.unwrap();
+    let other_addr = other.local_addr().unwrap();
+    assert_eq!(other_addr.ip(), addr.ip());
+    assert_ne!(other_addr.port(), addr.port());
+
+    let error = dashboard_listener(Some(addr.port()), DEFAULT_PORT)
+        .await
+        .unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::AddrInUse);
+    assert!(error.to_string().contains("diw serve --port 0"));
 }

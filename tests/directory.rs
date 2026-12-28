@@ -42,6 +42,36 @@ fn new_project() -> TempDir {
     tmp
 }
 
+#[test]
+fn bare_invocation_prints_help_without_a_project() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    assert_eq!(ok(root, &[]), ok(root, &["help"]));
+    assert_eq!(fs::read_dir(root).unwrap().count(), 0);
+}
+
+#[test]
+fn agent_guide_is_available_before_init_and_matches_optional_install() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    let guide = ok(root, &["agent"]);
+    assert_eq!(guide, include_str!("../docs/agent.md"));
+    assert_eq!(fs::read_dir(root).unwrap().count(), 0);
+
+    let hints = ok(root, &["init", "--format", "directory"]);
+    assert!(hints.contains("diw create"));
+    assert!(hints.contains("Run diw agent"));
+    assert_eq!(hints.contains("diw serve"), cfg!(feature = "dashboard"));
+    assert!(!root.join(".diw/AGENT.md").exists());
+    let hints = ok(root, &["init", "--agent", "generic"]);
+    assert!(hints.contains("Read .diw/AGENT.md"));
+    assert_eq!(
+        fs::read_to_string(root.join(".diw/AGENT.md")).unwrap(),
+        guide
+    );
+    assert_eq!(get(root, &["check"])["counts"]["tasks"], 0);
+}
+
 fn failed_check(root: &Path) -> Vec<Value> {
     let result = run(root, &["check", "--json"]);
     assert_eq!(result.status.code(), Some(1));

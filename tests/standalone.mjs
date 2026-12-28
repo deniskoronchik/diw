@@ -14,24 +14,41 @@ test('a copied binary can initialize, serve and edit a roadmap', { timeout: 3000
   const bin = join(cwd, file);
   copyFileSync(join('target', 'release', file), bin);
   const options = { cwd, env: { ...process.env, PATH: '' }, windowsHide: true };
-  const run = (...args) => execFileSync(bin, args, { ...options, encoding: 'utf8' });
+  const run = (...args) => execFileSync(bin, args, { ...options, encoding: 'utf8', timeout: 10000 });
   const read = (...args) => JSON.parse(run(...args, '--json'));
   const save = (name, value) => writeFileSync(join(cwd, name), value);
   const load = (name) => readFileSync(join(cwd, name), 'utf8');
 
   assert.match(run('--version'), /^diw /);
-  assert.match(run('--help'), /Development in Writing/);
+  const help = run('help');
+  assert.equal(run(), help);
+  assert.equal(help, run('--help'));
+  assert.match(help, /Development in Writing/);
+  assert.match(help, /diw agent/);
+  assert.match(help, /diw serve --port 0/);
+  assert.match(run('help', 'init'), /--agent/);
+  assert.match(run('help', 'serve'), /--port/);
   save('AGENTS.md', 'Local instructions');
-  run('init', '--agent', 'codex');
+  const guide = run('agent');
+  const firstRun = run('init');
+  assert.match(firstRun, /diw help/);
+  assert.match(firstRun, /diw list --ready/);
+  assert.match(firstRun, /diw serve/);
+  assert.match(firstRun, /Run diw agent/);
+  assert.equal(run(), help);
+  assert.equal(run('--port', '0'), run('summary'));
+  assert.deepEqual(read(), read('summary'));
+  assert.ok(run('init', '--agent', 'codex').includes('Read .agents/skills/diw/SKILL.md'));
   assert.match(load('diw.toml'), /blocking_priorities/);
   assert.equal(read('summary').summary.total, 2);
   save('CLAUDE.md', 'Local instructions');
   run('init', '--agent', 'claude');
   run('init', '--agent', 'generic');
-  assert.match(load('.claude/skills/diw/SKILL.md'), /--if-version/);
-  assert.match(load('.diw/AGENT.md'), /--if-version/);
+  assert.equal(load('.claude/skills/diw/SKILL.md'), guide);
+  assert.equal(load('.diw/AGENT.md'), guide);
   assert.equal(load('CLAUDE.md'), 'Local instructions');
   const skill = '.agents/skills/diw/SKILL.md';
+  assert.equal(load(skill), guide);
   assert.match(load(skill), /^name: diw\r?$/m);
   assert.match(load(skill), /diw list --ready --json/);
   assert.match(load(skill), /--if-version/);
@@ -48,7 +65,12 @@ test('a copied binary can initialize, serve and edit a roadmap', { timeout: 3000
   try {
     const lines = createInterface({ input: server.stdout });
     const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(10000) });
-    const url = line.match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+    const url = line.match(/^Open (http:\/\/127\.0\.0\.1:\d+) in your browser/)[1];
+    const port = new URL(url).port;
+    assert.throws(
+      () => execFileSync(bin, ['serve', '--port', port], { ...options, stdio: 'pipe', timeout: 5000 }),
+      (error) => error.status === 1 && error.stderr.toString().includes(`Port ${port} is busy`),
+    );
     for (const resource of ['/', '/app.js', '/app.css', '/diw.svg']) {
       const response = await fetch(url + resource);
       assert.equal(response.status, 200);

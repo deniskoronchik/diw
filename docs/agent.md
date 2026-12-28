@@ -1,46 +1,57 @@
 ---
 name: diw
-description: Inspect and update Markdown roadmap tasks with the diw CLI.
+description: Use diw to plan tasks, report progress, select ready work and record verified results.
 ---
 
 # Work with diw
 
-Run commands in the project directory. Keep the same --project, --config or --plan
-options throughout a task if the user selected a custom file. Use read commands
-only for progress reports and investigation.
+Run the CLI from the project root. Keep the user's `--project`, `--config` or
+`--plan` options on every project command. The dashboard can stay offline.
+For reports, investigation or a recommendation, use only read commands.
+Start or change work only within the user's request.
 
-After manual edits, imports or merges, run `diw check --json`. On exit code
-1, read the paths and messages in `errors` before attempting further edits.
+## Find the task
 
-1. Run `diw summary --json` and `diw list --ready --json`.
-   Inspect deferred work with `diw list --all --json`. A release blocker
-   may be ready for work. Read the project's configured release rules.
-2. Run `diw show ID --json`. Check acceptance, dependencies, status,
-   previous evidence and Git changes before editing. Leave other people's work intact.
-3. Use the latest top-level version on every write. If JSON contains
-   `directory`, use `diw next --actor NAME --json` for a recommendation and
-   `diw start ID --actor NAME --if-version VERSION --json` to claim work.
-   Use `diw unblock ID` to remove a manual blocker. For single-file work,
-   start with `diw start ID --if-version VERSION --json`.
-4. Add steps with `diw add-step ID "Check the result" --if-version VERSION --json`.
-   Finish step 1 with `diw step ID 1 done --if-version VERSION --json`.
-   For an impediment use `diw block ID "Reason" --if-version VERSION --json`.
-5. Verify the acceptance criteria. Record real results in place of the examples
-   in `diw done ID "Observed result" --changes "Change" --review "Review notes" --questions "None" --if-version VERSION --json`.
-   Re-read the result and review the diff. Commit only when authorized.
-   Use a separate (ID) token in a commit subject to associate it automatically.
+1. Run `diw summary --json`. Use the requested ID when given. Otherwise,
+   if the response contains `directory`, run `diw next --actor NAME --json`.
+   Use a stable, distinct participant name. If `task` is null, report why
+   nothing is available. For a single file, run `diw list --ready --json`.
+2. Read `diw show ID --json`. Check status, ownership, prerequisites,
+   acceptance criteria, steps, previous evidence and local Git changes.
+   Preserve other participants' work. Report blockers before starting.
 
-A version covers the whole roadmap and its settings. On conflict read again,
-check the task and step numbers, then reconcile changes. Never overwrite a
-conflict. Reopening retains earlier evidence.
+## Implement and verify
+
+Replace ID, NAME and VERSION with real values. Use the latest top-level
+`version` on every write. It covers the whole project. On conflict, re-read
+the task, check ownership and step numbers and reconcile before retrying.
+Never overwrite another participant's claim.
+
+1. Claim a ready directory task with
+   `diw start ID --actor NAME --if-version VERSION --json`. Resume your own
+   unblocked work in progress without starting it again. For a single file,
+   use `diw start ID --if-version VERSION --json`.
+2. Track distinct steps with `diw add-step ID "Check the result" --if-version VERSION --json`
+   and `diw step ID 1 done --if-version VERSION --json`. Mark only verified
+   items. Directory acceptance items use `diw criterion ID 1 done --if-version VERSION --json`.
+3. If stuck, record the reason with `diw block ID "Reason" --if-version VERSION --json`.
+   After resolution, use `diw unblock ID --if-version VERSION --json` for a
+   directory task or `start` for a blocked single-file task.
+4. Verify acceptance and record actual results. Replace the example text in
+   `diw done ID "Observed result" --changes "Change" --review "Review notes" --questions "None" --if-version VERSION --json`.
+   For a directory task needing review, use `diw review ID "Observed result" --changes "Change" --if-version VERSION --json` instead.
+5. Re-read the task, review the diff and report its ID, checks and open
+   questions. Stop at the requested scope. Commit only when authorized.
+   A separate (ID) token in the commit subject links it to the task.
 
 ## Maintaining the plan
 
-For directory projects, use `diw create ID "Title"` and `diw edit ID --priority P1`
-with the current `--if-version`. Reference only registered tags. Never import
-or migrate a project as a side effect of a task edit.
+Search `diw list --all --search "keyword" --json` before adding work. For
+directory projects, use `diw create ID "Title" --if-version VERSION --json`
+or `diw edit ID --priority P1 --if-version VERSION --json`. Reference only
+registered tags. Never import or migrate a project as a side effect of a task edit.
 
-For single-file projects, search existing tasks before adding new work. Edit definitions directly in
+For single-file projects, edit definitions directly in
 Markdown only when requested. Preserve IDs and history. Use a phase heading
 `## ID — Title` and a task heading `### ID — Title`. Write Status, Priority,
 Depends on, Acceptance and Evidence in that order as consecutive bullet lines.
@@ -48,3 +59,6 @@ Use todo, P0/P1/P2, none for no dependencies and an em dash for empty evidence.
 Keep optional Commits, What changed, Review notes, Open questions and Step
 fields in order. Check the dependency graph with `diw list --all --json`
 and inspect each changed task with `diw show ID --json`.
+
+After manual edits, imports or merges, run `diw check --json`. On exit code
+1, read the paths and messages in `errors` before attempting further edits.

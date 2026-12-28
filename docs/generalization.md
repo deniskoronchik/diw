@@ -18,7 +18,7 @@ on your PATH.
 diw init
 diw list --ready --json
 diw show TASK-001 --json
-diw serve --port 0
+diw serve
 ```
 
 In an empty directory, `init` creates a starter roadmap with two tasks and
@@ -101,7 +101,9 @@ The server exposes only configured images at `/artwork/logo`, `/artwork/favicon`
 `/artwork/banner` and `/artwork/mascot`. Use SVG, PNG, JPEG, WebP, GIF or ICO.
 Keep files inside the project. Absolute paths, parent traversal and symlinks
 that resolve outside the project are unsupported. The dashboard listens on
-`127.0.0.1`, using port 8787 by default. Use `--port 0` for a free port.
+`127.0.0.1`. It tries port 8787 first and picks a free port if that one is
+busy. Use `diw serve --port 9000` to require a specific port, or
+`diw serve --port 0` to request any free port. Open the URL it prints.
 
 ## Define the release
 
@@ -146,7 +148,13 @@ Markdown. Automatic commit links require the relevant local Git history.
 
 ## Add agent instructions
 
-Installation is optional. Choose one command or repeat for several tools.
+Run `diw agent` to print the [bundled workflow](agent.md) even before
+initialization. It reads no project data and writes no files. Give your
+agent [the short instruction](../README.md#give-your-agent-the-workflow)
+and the same project selectors you use. If diw is outside PATH, include
+the executable path in that instruction.
+
+To keep a project copy, choose one command or repeat for several tools.
 Existing files are preserved, including host instructions such as `AGENTS.md`
 and `CLAUDE.md`.
 
@@ -156,5 +164,7 @@ and `CLAUDE.md`.
 | `diw init --agent claude` | `.claude/skills/diw/SKILL.md` |
 | `diw init --agent generic` | `.diw/AGENT.md` |
 
-Read the [portable instructions](agent.md) before installation. They cover
-ready work, conditional edits, steps, evidence and maintaining dependencies.
+After installation, tell the agent to read the listed file and follow it
+for diw tasks. You can put that sentence in the project's shared agent
+instructions. Repeating `init` keeps local customizations. After upgrading
+diw, compare the installed file with `diw agent` to review changes.

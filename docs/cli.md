@@ -8,6 +8,24 @@ In the source checkout, `cargo tracker` runs the same CLI through
 includes the dashboard and requires Node.js with npm. Both forms accept
 `--config PATH` and `--plan PATH` to [choose a project](generalization.md#select-a-project).
 
+## First run
+
+Run `diw`, `diw help` or `diw --help` to see all commands and examples
+without opening a project. Only `diw serve` starts the dashboard.
+Use `diw help COMMAND` for a specific command. For example,
+`diw help serve` shows the port options without starting a server.
+
+Run `diw init` from the project root for a starter roadmap. It prints a
+first command and a short instruction to give your agent. Run `diw agent`
+to read the full workflow from the executable. To install it in the project,
+see [agent instructions](generalization.md#add-agent-instructions).
+
+Run `diw serve` or `cargo tracker serve` and open the printed URL. The server
+listens on `127.0.0.1` and tries port 8787, falling back to a free port if
+busy. Pass `--port 0` for automatic allocation or `--port 9000` to require
+port 9000. An explicit nonzero port never changes on conflict. Stop the
+server with Ctrl+C. Agents can use the CLI independently of the server.
+
 ## Directory projects
 
 Use `diw init --format directory` for a **new** project. This creates

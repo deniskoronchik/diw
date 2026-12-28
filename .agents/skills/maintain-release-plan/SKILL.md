@@ -7,6 +7,10 @@ description: Maintain a diw roadmap when adding, splitting or reprioritizing tas
 
 Read the configured roadmap (default `ROADMAP.md`) and run commands from the repository root. For status and evidence alone, use [Track Release Tasks](../track-release-tasks/SKILL.md). Keep reviews read-only unless the user requested changes.
 
+For projects using the standalone executable, run `diw agent` to read
+the bundled planning instructions. Keep the project's existing selectors
+and check for matching tasks before creating new ones.
+
 ## Directory projects
 
 Run `cargo tracker check --json` after imports, manual edits or merges.
