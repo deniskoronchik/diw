@@ -4,6 +4,8 @@ diw is a local development tool. Run it in a trusted checkout.
 The dashboard listens on IPv4 loopback and checks the request host and browser
 origin. Local programs can still call the API and change the selected roadmap.
 Keep the port private and stop the process when you finish.
+The customization preview can read supported image paths inside the
+selected project. Saving appearance changes updates its configuration file.
 
 ## Reporting a vulnerability
 

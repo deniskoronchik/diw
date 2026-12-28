@@ -6,7 +6,9 @@ criteria, implementation and verification notes in the same pull request.
 
 [Quick start](#quick-start) · [Example roadmap](examples/ROADMAP.md) · [Configuration](docs/generalization.md) · [CLI](docs/cli.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-![diw showing six tasks, two ready to start and one release blocker](docs/dashboard.png)
+| Default dashboard | [Customized dashboard](#customize-your-project) |
+| --- | --- |
+| ![Notebook with the default purple header and six tasks](docs/dashboard.png) | ![The same tasks with a mountain banner, paper plane and teal accent](docs/dashboard-custom.png) |
 
 ## Quick start
 
@@ -116,9 +118,20 @@ or install it with `cargo install --locked --path . --no-default-features`.
 
 ## Customize your project
 
-Single-file projects only require a [Markdown roadmap](docs/format.md). Set a project name,
-choose which tasks block a release or supply your own artwork in
-[diw.toml](docs/generalization.md).
+Select **Customize** next to Refresh to preview your project name, title,
+subtitle, accent color and artwork. **Save** updates `diw.toml` for a single
+[Markdown roadmap](docs/format.md) or `.diw/config.toml` for a directory
+project. Run `diw customize` for the [offline guide](docs/customize.md).
+
+To try the look above, copy [the artwork folder](examples/artwork) into
+your project root. Use `artwork/logo.svg` for both icons, `artwork/banner.svg`
+for the banner and `artwork/plane.svg` for the mascot. Set the accent to
+`#0b9584`. For your own banner, start with **2400 × 400 px** and keep the
+subject centered so it stays visible on narrow screens.
+
+You can also [edit the settings file](docs/generalization.md#configure-the-dashboard)
+directly. For a single-file project, the following settings name the project
+and choose which tasks block a release.
 
 ```toml
 [project]

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Preview and save dashboard settings with **Customize**. Run `diw customize`
+  for offline instructions and recommended artwork sizes.
+
 ## 0.1.0
 
 - Track tasks in a single Markdown roadmap or an opt-in `.diw/` directory

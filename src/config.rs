@@ -31,8 +31,15 @@ pub struct Appearance {
 
 impl Appearance {
     pub fn resolve_image(&self, project: &Path, kind: &str) -> Option<(PathBuf, &'static str)> {
+        Self::resolve_path(project, self.image(kind)?)
+    }
+
+    pub fn resolve_path(project: &Path, path: &Path) -> Option<(PathBuf, &'static str)> {
+        if !Self::relative(path) {
+            return None;
+        }
         let root = project.canonicalize().ok()?;
-        let file = root.join(self.image(kind)?).canonicalize().ok()?;
+        let file = root.join(path).canonicalize().ok()?;
         if !file.starts_with(&root) || !file.is_file() {
             return None;
         }
@@ -46,6 +53,16 @@ impl Appearance {
             _ => return None,
         };
         Some((file, mime))
+    }
+
+    fn relative(path: &Path) -> bool {
+        !path.as_os_str().is_empty()
+            && path.components().all(|c| {
+                matches!(
+                    c,
+                    std::path::Component::Normal(_) | std::path::Component::CurDir
+                )
+            })
     }
 
     pub fn image(&self, name: &str) -> Option<&Path> {
@@ -159,14 +176,7 @@ impl Appearance {
         }
         for kind in ["logo", "favicon", "banner", "mascot"] {
             if let Some(path) = appearance.image(kind) {
-                if path.as_os_str().is_empty()
-                    || path.components().any(|c| {
-                        !matches!(
-                            c,
-                            std::path::Component::Normal(_) | std::path::Component::CurDir
-                        )
-                    })
-                {
+                if !Self::relative(path) {
                     return Err(invalid(&format!(
                         "appearance.{kind} must be a relative file inside the project."
                     )));

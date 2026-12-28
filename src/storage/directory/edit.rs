@@ -316,14 +316,10 @@ impl Editor {
     }
 }
 
-pub(crate) fn update(root: &Path, id: &str, change: Change) -> Result<Plan, Error> {
-    if !parse::valid_id(id, false) {
-        return Err(invalid(format!("Invalid task ID: {id}")));
-    }
+pub(crate) fn lock(root: &Path) -> Result<tempfile::NamedTempFile, Error> {
     let dir = root.join(".diw");
     super::check_path(&dir)?;
-    let history = History::read(root);
-    let mut temp = Builder::new()
+    Builder::new()
         .prefix(".write.lock")
         .rand_bytes(0)
         .tempfile_in(&dir)
@@ -333,7 +329,16 @@ pub(crate) fn update(root: &Path, id: &str, change: Change) -> Result<Plan, Erro
             } else {
                 Error::Io(e)
             }
-        })?;
+        })
+}
+
+pub(crate) fn update(root: &Path, id: &str, change: Change) -> Result<Plan, Error> {
+    if !parse::valid_id(id, false) {
+        return Err(invalid(format!("Invalid task ID: {id}")));
+    }
+    let dir = root.join(".diw");
+    let history = History::read(root);
+    let mut temp = lock(root)?;
     let mut files = load(root)?;
     if revision(root, &files) != change.version {
         return Err(Error::Conflict);

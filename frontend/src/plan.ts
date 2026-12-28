@@ -106,15 +106,17 @@ export interface Plan {
   };
 }
 
-export async function fetchPlan(
-  url = '/api/plan',
-  update?: { version: string; actor?: string; operation: {action: string; [key: string]: unknown} } | Pick<Task, 'status' | 'evidence'> & {
-    version: string;
-    commits?: string[];
-    steps?: Step[];
-    result?: TaskResult;
-  },
-): Promise<Plan> {
+type PlanUpdate = { version: string } & (
+  | { name: string; appearance: Plan['appearance'] }
+  | { actor?: string; operation: { action: string; [key: string]: unknown } }
+  | (Pick<Task, 'status' | 'evidence'> & {
+      commits?: string[];
+      steps?: Step[];
+      result?: TaskResult;
+    })
+);
+
+export async function fetchPlan(url = '/api/plan', update?: PlanUpdate): Promise<Plan> {
   const response = await fetch(
     url,
     update && {

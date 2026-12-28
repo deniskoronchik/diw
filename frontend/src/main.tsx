@@ -3,7 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { fetchPlan, statuses, type Plan, type Task } from './plan';
 import { TaskDialog } from './TaskDialog';
 import { DirectoryDialog } from './DirectoryDialog';
+import { DashboardHero } from './DashboardHero';
+import { CustomizeDialog } from './CustomizeDialog';
 import './style.css';
+import './customize.css';
 
 const filters = { ...statuses, available: 'Ready to start', blockers: 'Release blockers' };
 
@@ -18,6 +21,7 @@ function Tracker() {
   const [tags, setTags] = useState<string[]>([]);
   const [release, setRelease] = useState('');
   const [creating, setCreating] = useState(false);
+  const [customizing, setCustomizing] = useState(false);
   const [editing, setEditing] = useState<Task>();
   const [message, setMessage] = useState('');
 
@@ -80,7 +84,6 @@ function Tracker() {
       .includes(query.trim().toLowerCase());
   });
   const s = plan?.summary;
-  const percent = s?.total ? Math.round((1000 * s.done) / s.total) / 10 : 0;
 
   function select(id: string, view = '') {
     setPhaseId(id);
@@ -104,20 +107,30 @@ function Tracker() {
               )}
             </span>
           </div>
-          <button disabled={loading || !!editing || creating} onClick={refresh}>
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.5 6" />
-            </svg>
-            {loading ? 'Loading…' : 'Refresh'}
-          </button>
+          <div className="dashboard-actions">
+            <button disabled={!plan || loading} onClick={() => setCustomizing(true)}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                <path d="M10 2h4l.6 2.5 2.2 1.3 2.5-.7 2 3.5-1.8 1.8v3.2l1.8 1.8-2 3.5-2.5-.7-2.2 1.3L14 22h-4l-.6-2.5-2.2-1.3-2.5.7-2-3.5 1.8-1.8v-3.2L2.7 8.6l2-3.5 2.5.7 2.2-1.3z" />
+                <circle cx="12" cy="12" r="3.3" />
+              </svg>
+              Customize
+            </button>
+            <button aria-label="Refresh" disabled={loading || !!editing || creating} onClick={refresh}>
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.5 6" />
+              </svg>
+              <span>{loading ? 'Loading…' : 'Refresh'}</span>
+            </button>
+          </div>
         </div>
       </header>
       <main className="wrap">
@@ -129,19 +142,9 @@ function Tracker() {
         {plan && s && (
           <>
             <section className="summary">
-              <div className={appearance?.mascot ? 'hero with-mascot' : 'hero'}>
-                {appearance?.banner && <img className="banner" src={artwork('banner')} alt="" />}
-                {appearance?.mascot && <img className="mascot" src={artwork('mascot')} alt="" />}
-                {appearance?.subtitle && <p className="subtitle">{appearance.subtitle}</p>}
-                <h1>{appearance?.title}</h1>
-                <div className="line">
-                  <span>
-                    {s.done} of {s.total} {dir ? 'tasks' : 'release tasks'} complete
-                  </span>
-                  <b>{percent}%</b>
-                </div>
-                <progress max={s.total || 1} value={s.done} aria-label={dir ? 'Project progress' : 'Release progress'} />
-              </div>
+              <DashboardHero plan={plan} appearance={plan.appearance}
+                banner={appearance?.banner ? artwork('banner') : undefined}
+                mascot={appearance?.mascot ? artwork('mascot') : undefined} />
               <div className="stats">
                 {Object.entries({
                   todo: s.todo,
@@ -309,6 +312,15 @@ function Tracker() {
                 )}
               </section>
             </div>
+            {customizing && (
+              <CustomizeDialog plan={plan} close={() => setCustomizing(false)}
+                saved={(next) => {
+                  setPlan(next);
+                  setCustomizing(false);
+                  setMessage('Dashboard settings saved.');
+                }}
+              />
+            )}
             {dir && (editing || creating) && (
               <DirectoryDialog plan={plan} task={editing} groupId={phaseId}
                 close={() => { setEditing(undefined); setCreating(false); }}

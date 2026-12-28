@@ -3,6 +3,7 @@ dist/
 target/
 /.dev/
 .*.md.lock*
+.*.toml.lock
 .env
 .env.*
 !.env.example

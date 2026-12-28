@@ -16,6 +16,7 @@ use std::{
 use storage::Store;
 
 const AGENT_GUIDE: &str = include_str!("../docs/agent.md");
+const CUSTOMIZE_GUIDE: &str = include_str!("../docs/customize.md");
 const DEFAULT_PORT: u16 = 8787;
 
 #[derive(Parser)]
@@ -24,6 +25,7 @@ const DEFAULT_PORT: u16 = 8787;
     about,
     after_help = "Getting started
   diw init               Create a starter roadmap
+  diw customize          See dashboard settings and artwork sizes
   diw agent              Read the workflow for coding agents
   diw list --ready       Find tasks you can start
   diw serve              Start the dashboard in the standalone build
@@ -68,6 +70,8 @@ enum Mode {
     },
     /// Print the bundled agent workflow without reading or changing a project.
     Agent,
+    /// Print dashboard customization examples, image sizes and paths.
+    Customize,
     /// Import a single-file roadmap into .diw without changing the source.
     Import {
         source: PathBuf,
@@ -122,8 +126,13 @@ fn main() -> ExitCode {
 }
 
 fn run(options: Options) -> io::Result<ExitCode> {
-    if matches!(options.mode, Some(Mode::Agent)) {
-        io::stdout().write_all(AGENT_GUIDE.as_bytes())?;
+    let guide = match options.mode {
+        Some(Mode::Agent) => Some(AGENT_GUIDE),
+        Some(Mode::Customize) => Some(CUSTOMIZE_GUIDE),
+        _ => None,
+    };
+    if let Some(text) = guide {
+        io::stdout().write_all(text.as_bytes())?;
         return Ok(ExitCode::SUCCESS);
     }
     let mut root = std::env::current_dir()?;
@@ -199,7 +208,7 @@ fn run(options: Options) -> io::Result<ExitCode> {
             create(&selection.root().join(path), AGENT_GUIDE)?;
         }
         if !options.json {
-            next_steps(use_directory, guide, directory || legacy);
+            next_steps(use_directory, guide, directory || legacy, &selection.config);
         }
         return Ok(ExitCode::SUCCESS);
     }
@@ -222,7 +231,7 @@ fn run(options: Options) -> io::Result<ExitCode> {
     .run(store))
 }
 
-fn next_steps(directory: bool, guide: Option<&str>, custom_selection: bool) {
+fn next_steps(directory: bool, guide: Option<&str>, custom_selection: bool, config: &Path) {
     println!();
     if custom_selection {
         println!("Keep the same --project, --plan or --config options on project commands.");
@@ -234,7 +243,17 @@ fn next_steps(directory: bool, guide: Option<&str>, custom_selection: bool) {
     }
     if cfg!(feature = "dashboard") {
         println!("Start the dashboard with diw serve (optional: --port 9000 or --port 0).");
+        println!("Select Customize to preview your title, colors, logo, banner and mascot.");
     }
+    let config = if directory {
+        Path::new(".diw/config.toml")
+    } else {
+        config
+    };
+    println!(
+        "Edit {} or run diw customize for examples and image sizes.",
+        config.display()
+    );
     println!("Run diw help for all commands or diw help <COMMAND> for details.");
     println!("Tell your agent:");
     match guide {

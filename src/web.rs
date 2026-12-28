@@ -1,13 +1,14 @@
 use crate::{
+    config::Appearance,
     plan::{Plan, Update},
-    storage::{Change, Error, Store},
+    storage::{Change, Customization, Error, Store},
 };
 use axum::{
     extract::{Path, Request, State},
     http::{header, StatusCode},
     middleware::{self, Next},
     response::{IntoResponse, Response},
-    routing::{get, patch},
+    routing::{get, patch, post},
     Json, Router,
 };
 use std::sync::Arc;
@@ -57,17 +58,54 @@ pub fn router(store: Store, host: String) -> Router {
         );
     app.route("/api/plan", get(read))
         .route("/api/tasks/{id}", patch(update))
+        .route("/api/appearance", get(appearance_info).patch(customize))
+        .route("/api/appearance/preview", post(preview))
         .route("/artwork/{kind}", get(artwork))
         .layer(middleware::from_fn_with_state(host, local_only))
         .with_state(Arc::new(store))
 }
 
+async fn appearance_info(State(store): State<Arc<Store>>) -> Json<serde_json::Value> {
+    let root = store.selection.root();
+    let path = store.config_path();
+    Json(serde_json::json!({
+        "config": path.strip_prefix(root).unwrap_or(&path),
+        "defaultName": root.file_name().unwrap_or_default().to_string_lossy(),
+    }))
+}
+
+async fn customize(
+    State(store): State<Arc<Store>>,
+    Json(change): Json<Customization>,
+) -> Result<Json<Plan>, Error> {
+    run(move || store.customize(change)).await
+}
+
+#[derive(serde::Deserialize)]
+struct Preview {
+    path: std::path::PathBuf,
+}
+
+async fn preview(State(store): State<Arc<Store>>, Json(draft): Json<Preview>) -> Response {
+    image_response(move || Appearance::resolve_path(store.selection.root(), &draft.path)).await
+}
+
 async fn artwork(State(store): State<Arc<Store>>, Path(kind): Path<String>) -> Response {
-    let image = tokio::task::spawn_blocking(move || {
-        let settings = store.settings().ok()?;
-        let (file, mime) = settings
+    image_response(move || {
+        store
+            .settings()
+            .ok()?
             .appearance
-            .resolve_image(store.selection.root(), &kind)?;
+            .resolve_image(store.selection.root(), &kind)
+    })
+    .await
+}
+
+async fn image_response(
+    resolve: impl FnOnce() -> Option<(std::path::PathBuf, &'static str)> + Send + 'static,
+) -> Response {
+    let image = tokio::task::spawn_blocking(move || {
+        let (file, mime) = resolve()?;
         Some((mime, std::fs::read(file).ok()?))
     })
     .await;

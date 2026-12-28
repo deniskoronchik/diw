@@ -9,6 +9,8 @@ Run the CLI from the project root. Keep the user's `--project`, `--config` or
 `--plan` options on every project command. The dashboard can stay offline.
 For reports, investigation or a recommendation, use only read commands.
 Start or change work only within the user's request.
+For dashboard styling, run `diw customize` to see the settings and image
+sizes. Re-read the project version after a settings change.
 
 ## Find the task
 

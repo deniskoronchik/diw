@@ -67,6 +67,23 @@ fn bare_invocation_prints_help_without_a_project() {
 }
 
 #[test]
+fn customization_help_and_init_point_to_the_right_settings() {
+    let tmp = tempdir().unwrap();
+    let root = tmp.path();
+    assert_eq!(
+        ok(root, &["customize"]),
+        include_str!("../docs/customize.md")
+    );
+    assert_eq!(fs::read_dir(root).unwrap().count(), 0);
+    let hints = ok(root, &["init", "--format", "directory"]);
+    assert!(hints.contains(".diw/config.toml"));
+    assert!(hints.contains("diw customize"));
+    let hints = ok(root, &["init", "--config", "my-tools.toml"]);
+    assert!(hints.contains("my-tools.toml"));
+    assert!(hints.contains("diw customize"));
+}
+
+#[test]
 fn agent_guide_is_available_before_init_and_matches_optional_install() {
     let tmp = tempdir().unwrap();
     let root = tmp.path();

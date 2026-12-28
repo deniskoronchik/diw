@@ -1,3 +1,5 @@
+mod appearance;
+pub use appearance::Customization;
 mod check;
 pub use check::{check, Report};
 mod directory;

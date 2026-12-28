@@ -84,6 +84,10 @@ These are shared settings for directory projects. The prefix guides new task
 IDs. Changing it never renames existing tasks. Estimates use the configured
 unit and do not affect queue order.
 
+The dashboard's **Customize** editor updates `project.name` and
+[`[appearance]` settings](customize.md) in this file. Image paths are
+relative to the project root containing `.diw/`.
+
 The examples use sequential task IDs for readability. The file format
 also accepts nonsequential IDs. It leaves the allocation strategy open.
 

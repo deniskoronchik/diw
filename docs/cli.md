@@ -10,6 +10,11 @@ includes the dashboard and requires Node.js with npm. Both forms accept
 
 ## First run
 
+Run `diw customize` for an offline [dashboard guide](customize.md) with
+settings, image paths and recommended dimensions. It works before project
+initialization and writes no files. To preview changes, start `diw serve`
+and select **Customize** in the header.
+
 Run `diw --version` or `diw -V` from any directory to identify the installed
 build. The [build identifier](versioning.md#application-releases) also appears
 in the dashboard header. For conditional writes, use the JSON `version` from

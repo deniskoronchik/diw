@@ -45,6 +45,11 @@ test('a copied binary can initialize, serve and edit a roadmap', { timeout: 3000
   assert.equal(help, run('--help'));
   assert.match(help, /Development in Writing/);
   assert.match(help, /diw agent/);
+  assert.match(help, /diw customize/);
+  const customize = run('customize');
+  assert.match(customize, /2400 × 400 px/);
+  assert.match(customize, /\.diw\/config\.toml/);
+  assert.match(customize, /\[appearance\]/);
   assert.match(help, /diw serve --port 0/);
   assert.match(run('help', 'init'), /--agent/);
   assert.match(run('help', 'serve'), /--port/);
@@ -54,6 +59,7 @@ test('a copied binary can initialize, serve and edit a roadmap', { timeout: 3000
   assert.match(firstRun, /diw help/);
   assert.match(firstRun, /diw list --ready/);
   assert.match(firstRun, /diw serve/);
+  assert.match(firstRun, /diw customize/);
   assert.match(firstRun, /Run diw agent/);
   assert.equal(run(), help);
   assert.equal(run('--port', '0'), run('summary'));

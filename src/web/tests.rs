@@ -118,7 +118,16 @@ impl Fixture {
     }
 
     async fn send(&self, body: Value) -> StatusCode {
-        let request = Request::patch("/api/tasks/WEB-001")
+        self.request(Request::patch("/api/tasks/WEB-001"), body)
+            .await
+    }
+
+    async fn customize(&self, body: Value) -> StatusCode {
+        self.request(Request::patch("/api/appearance"), body).await
+    }
+
+    async fn request(&self, request: axum::http::request::Builder, body: Value) -> StatusCode {
+        let request = request
             .header(header::HOST, HOST)
             .header(header::ORIGIN, format!("http://{HOST}"))
             .header(header::CONTENT_TYPE, "application/json")
@@ -126,6 +135,123 @@ impl Fixture {
             .unwrap();
         self.app.clone().oneshot(request).await.unwrap().status()
     }
+}
+
+#[tokio::test]
+async fn appearance_edits_are_conditional_and_preserve_unrelated_settings() {
+    let f = Fixture::new(SOURCE);
+    let root = f._dir.path();
+    let path = root.join("diw.toml");
+    let original = "# Keep\r\n[project]\r\nname='Old' # project\r\n[appearance]\r\ntitle = 'Before' # heading\r\n[release]\r\nblocking_priorities=['P1']";
+    fs::write(&path, original).unwrap();
+    let before = f.read().await;
+    let change = json!({"version":before["version"],"name":"New","appearance":{"title":"After"}});
+    fs::write(root.join(".plan.md.lock"), "busy").unwrap();
+    assert_eq!(f.customize(change.clone()).await, StatusCode::CONFLICT);
+    fs::remove_file(root.join(".plan.md.lock")).unwrap();
+    assert_eq!(f.customize(change.clone()).await, StatusCode::OK);
+    let expected = original
+        .replace("'Old'", "\"New\"")
+        .replace("'Before'", "\"After\"");
+    assert_eq!(fs::read_to_string(&path).unwrap(), expected);
+    assert_eq!(f.customize(change).await, StatusCode::CONFLICT);
+    assert_eq!(
+        f.patch(&before["version"], "in_progress", "").await,
+        StatusCode::CONFLICT
+    );
+    let after = f.read().await;
+    assert_eq!(after["project"]["name"], "New");
+    assert_eq!(after["appearance"]["title"], "After");
+    assert_eq!(before["summary"], after["summary"]);
+    assert_eq!(fs::read_to_string(&f.file).unwrap(), SOURCE);
+}
+
+#[tokio::test]
+async fn artwork_preview_and_validation_never_write_files() {
+    let f = Fixture::new(SOURCE);
+    let root = f._dir.path();
+    let plan = f.read().await;
+    let preview = |path| {
+        f.request(
+            Request::post("/api/appearance/preview"),
+            json!({"path":path}),
+        )
+    };
+    fs::write(root.join("cover.svg"), "<svg/>").unwrap();
+    assert_eq!(preview("cover.svg").await, StatusCode::OK);
+    for path in ["../cover.svg", "plan.md", "unknown.png"] {
+        assert_eq!(preview(path).await, StatusCode::NOT_FOUND);
+        assert_eq!(
+            f.customize(
+                json!({"version":plan["version"],"name":"Demo","appearance":{"banner":path}})
+            )
+            .await,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+    }
+    let mut change = json!({"version":plan["version"],"name":"Demo","appearance":{"accent":"red"}});
+    assert_eq!(
+        f.customize(change.clone()).await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert!(!root.join("diw.toml").exists());
+    change["appearance"] = json!({"accent":"#ff0022","banner":"cover.svg"});
+    assert_eq!(f.customize(change).await, StatusCode::OK);
+    let updated = f.read().await;
+    assert_eq!(updated["appearance"]["banner"], "cover.svg");
+    assert_eq!(
+        f.customize(json!({"version":updated["version"],"name":"","appearance":{}}))
+            .await,
+        StatusCode::OK
+    );
+    assert_eq!(f.read().await, plan);
+    assert_eq!(
+        fs::read_to_string(root.join("cover.svg")).unwrap(),
+        "<svg/>"
+    );
+}
+
+#[tokio::test]
+async fn directory_customization_preserves_metadata_and_obeys_the_writer_lock() {
+    let mut f = Fixture::new(SOURCE);
+    let root = f._dir.path();
+    crate::storage::initialize(root).unwrap();
+    let dir = root.join(".diw");
+    let config = dir.join("config.toml");
+    let metadata = fs::read(dir.join("metadata.toml")).unwrap();
+    let original = "[project]\nprefix = 'WEB'\n[future]\nkey = 42 # keep\n";
+    fs::write(&config, original).unwrap();
+    f.app = router(
+        Store::select(
+            Selection {
+                plan: None,
+                config: root.join("diw.toml"),
+                explicit: false,
+            },
+            true,
+        )
+        .unwrap(),
+        HOST.into(),
+    );
+    let before = f.read().await;
+    let mut change = json!({"version":before["version"],"name":"New","appearance":{"title":"Release","subtitle":"Demo","accent":"#00aa33"}});
+    fs::write(dir.join(".write.lock"), "").unwrap();
+    assert_eq!(f.customize(change.clone()).await, StatusCode::CONFLICT);
+    fs::remove_file(dir.join(".write.lock")).unwrap();
+    assert_eq!(f.customize(change.clone()).await, StatusCode::OK);
+    let after = f.read().await;
+    assert_eq!(after["appearance"]["accent"], "#00aa33");
+    assert_eq!(after["project"]["name"], "New");
+    assert_eq!(fs::read(dir.join("metadata.toml")).unwrap(), metadata);
+    assert!(!root.join("diw.toml").exists());
+    let edited = fs::read_to_string(&config).unwrap();
+    assert!(edited.contains("prefix = 'WEB'"));
+    assert!(edited.contains("[future]\nkey = 42 # keep\n"));
+    assert_eq!(f.customize(change.clone()).await, StatusCode::CONFLICT);
+    change["version"] = after["version"].clone();
+    fs::write(dir.join("metadata.toml"), "schema_version = 999").unwrap();
+    assert_eq!(f.customize(change).await, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(fs::read_to_string(&config).unwrap(), edited);
 }
 
 #[tokio::test]

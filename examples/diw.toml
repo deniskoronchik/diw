@@ -4,12 +4,13 @@
 roadmap = "ROADMAP.md"
 
 [appearance]
+# Preview changes with Customize in the dashboard. Run diw customize for details.
 title = "Release tracker"
 subtitle = ""
 accent = "#5846c6"
 # logo = ".diw/logo.svg"
 # favicon = ".diw/favicon.svg"
-# banner = ".diw/banner.webp"
+# banner = ".diw/banner.webp"  # Recommended 2400 × 400 px, center cropped
 # mascot = ".diw/mascot.png"
 
 [release]

@@ -58,6 +58,19 @@ file is an error for read, write and serve commands.
 
 ## Configure the dashboard
 
+Select **Customize** next to Refresh or run `diw customize` for the
+[offline guide](customize.md). The editor previews the project name, title,
+subtitle, accent and images before saving. **Reset to defaults** clears
+the overrides in the preview. Choose **Save** to apply the reset or
+**Cancel** to keep your current settings. The editor leaves task files,
+release rules and image files intact.
+
+The editor uses the active configuration file. This is `diw.toml` or the
+selected `--config` file for a single roadmap and `.diw/config.toml` for a
+directory project. A first save can create a missing default settings file.
+If the project changes while you edit, cancel, refresh and review the new
+settings before trying again.
+
 The smallest customization is a project name.
 
 ```toml
@@ -94,11 +107,14 @@ blocking_priorities = ["P0", "P1"]
 | `appearance.subtitle` | Optional line above the heading. Empty by default. |
 | `appearance.accent` | Six-digit hex color. Controls and progress indicators use contrasting shades. |
 | `appearance.logo` and `appearance.favicon` | Separate header and tab images. Each defaults to the diw icon. |
-| `appearance.banner` | Background image behind the live heading, percentage and progress bar. |
+| `appearance.banner` | Centered background behind the live heading, percentage and progress bar. Start with 2400 × 400 px (6:1). The edges crop to fill the available space. |
 | `appearance.mascot` | Independent image to the right of the heading. Hidden at widths up to 760 px. |
 
-The server exposes only configured images at `/artwork/logo`, `/artwork/favicon`,
-`/artwork/banner` and `/artwork/mascot`. Use SVG, PNG, JPEG, WebP, GIF or ICO.
+Place images in the project before entering their paths. The editor shows
+the banner's actual dimensions. Use SVG, PNG, JPEG, WebP, GIF or ICO.
+The server serves the configured images at `/artwork/logo`, `/artwork/favicon`,
+`/artwork/banner` and `/artwork/mascot`. The preview also reads unsaved image
+paths inside the project via `POST /api/appearance/preview`.
 Keep files inside the project. Absolute paths, parent traversal and symlinks
 that resolve outside the project are unsupported. The dashboard listens on
 `127.0.0.1`. It tries port 8787 first and picks a free port if that one is

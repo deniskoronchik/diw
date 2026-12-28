@@ -2,7 +2,7 @@ mod document;
 mod edit;
 mod import;
 mod install;
-pub(super) use edit::update;
+pub(super) use edit::{lock, update};
 pub use edit::{Action, Change, Fields};
 pub use import::import;
 pub use install::{initialize, recover};
@@ -89,4 +89,11 @@ pub fn read(root: &Path) -> Result<Plan, Error> {
     let files = load(root)?;
     let plan = parse::project(root, &files)?;
     Ok(History::read(root).attach(plan))
+}
+
+pub(super) fn validate_config(root: &Path, config: &str) -> Result<(), Error> {
+    let mut files = load(root)?;
+    files.insert("config.toml".into(), config.into());
+    parse::project(root, &files)?;
+    Ok(())
 }
