@@ -1,6 +1,6 @@
 # Versioning and backward compatibility in diw
 
-[Home](../README.md) · [Roadmap format](format.md) · [Configuration](generalization.md) · [CLI](cli.md)
+[Home](../README.md) · [Directory storage](storage.md) · [Roadmap format](format.md) · [Configuration](generalization.md) · [CLI](cli.md)
 
 Upgrading diw must leave project files untouched. A team chooses when to
 change its storage format, independently of when each member upgrades diw.
@@ -36,9 +36,9 @@ must invalidate revisions obtained before it, even if a task's text is unchanged
 ## Project metadata
 
 Track one `.diw/metadata.toml` in Git alongside the project data. Its schema
-covers task, group, sprint and release files, project settings and their
-relationships. Do not duplicate the schema in individual files. Keep user
-preferences and disposable caches out of metadata.
+covers task, group and release files, shared settings, the tag registry
+and their relationships. Do not duplicate the schema in individual files.
+Keep user preferences and disposable caches out of metadata.
 
 This example shows a project created with diw 1.0.0 and later migrated to
 schema 2 with diw 1.4.0. The release numbers and timestamps are illustrative.
