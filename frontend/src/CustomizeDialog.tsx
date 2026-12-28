@@ -1,31 +1,57 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { DashboardHero } from './DashboardHero';
-import { fetchPlan, type Plan } from './plan';
+import { fetchPlan, type ArtworkKind, type Plan } from './plan';
 
 const images = [
-  ['logo', 'Logo', '128 × 128 px', 'logo.svg'],
-  ['favicon', 'Favicon', '32 × 32 px', 'favicon.png'],
-  ['banner', 'Banner', '2400 × 400 px · 6:1', 'banner.webp'],
-  ['mascot', 'Mascot', '512 × 512 px', 'mascot.png'],
+  ['logo', 'Logo', '128 × 128 px'],
+  ['favicon', 'Favicon', '32 × 32 px'],
+  ['banner', 'Banner', '2400 × 400 px · 6:1'],
+  ['mascot', 'Mascot', '512 × 512 px'],
 ] as const;
+
+const mib = 1024 * 1024;
 
 const defaults: Plan['appearance'] = {
   title: 'Release tracker', subtitle: '', accent: null,
   logo: null, favicon: null, banner: null, mascot: null,
 };
 
+function encode(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',')[1]);
+    reader.onerror = () => reject(new Error('Could not read ' + file.name + '. Choose it again.'));
+    reader.readAsDataURL(file);
+  });
+}
+
 interface Preview {
-  path: string;
+  source: string | File;
   url?: string;
   size?: string;
   error?: string;
 }
 
-function useArtwork(path: string | null): Preview | undefined {
+async function projectImage(path: string, signal: AbortSignal) {
+  const response = await fetch('/api/appearance/preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path }),
+    signal,
+  });
+  if (!response.ok) throw new Error();
+  return response.blob();
+}
+
+function useArtwork(source: string | File | null, maxBytes?: number): Preview | undefined {
   const [preview, setPreview] = useState<Preview>();
   useEffect(() => {
-    if (!path) {
+    if (!source) {
       setPreview(undefined);
+      return;
+    }
+    if (source instanceof File && maxBytes && source.size > maxBytes) {
+      setPreview({ source, error: 'Choose a smaller image (up to ' + maxBytes / mib + ' MiB).' });
       return;
     }
     const request = new AbortController();
@@ -33,33 +59,43 @@ function useArtwork(path: string | null): Preview | undefined {
     let url: string | undefined;
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch('/api/appearance/preview', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path }),
-          signal: request.signal,
-        });
-        if (!response.ok) throw new Error();
-        const blob = await response.blob();
+        const blob = typeof source === 'string' ? await projectImage(source, request.signal) : source;
         if (request.signal.aborted) return;
         const image = new Image();
         url = URL.createObjectURL(blob);
         image.src = url;
         await image.decode();
         if (!request.signal.aborted) {
-          setPreview({ path, url, size: `${image.naturalWidth} × ${image.naturalHeight} px` });
+          setPreview({ source, url, size: `${image.naturalWidth} × ${image.naturalHeight} px` });
         }
       } catch {
-        if (!request.signal.aborted) setPreview({ path, error: 'Check the image path and format.' });
+        if (!request.signal.aborted) setPreview({ source, error: 'Check the image path and format.' });
       }
-    }, 250);
+    }, typeof source === 'string' ? 250 : 0);
     return () => {
       clearTimeout(timer);
       request.abort();
       if (url) URL.revokeObjectURL(url);
     };
-  }, [path]);
-  return preview?.path === path ? preview : undefined;
+  }, [source, maxBytes]);
+  return preview?.source === source ? preview : undefined;
+}
+
+function Browse({ label, select }: { label: string; select: (file: File) => void }) {
+  const picker = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <input hidden ref={picker} type="file" accept=".svg,.png,.jpg,.jpeg,.webp,.gif,.ico"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) select(file);
+          event.target.value = '';
+        }} />
+      <button type="button" aria-label={'Browse for ' + label} onClick={() => picker.current?.click()}>
+        Browse…
+      </button>
+    </>
+  );
 }
 
 interface Props {
@@ -70,16 +106,19 @@ interface Props {
 
 export function CustomizeDialog({ plan, close, saved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [info, setInfo] = useState<{ config: string; defaultName: string }>();
+  const [info, setInfo] = useState<{ config: string; defaultName: string; maxImageBytes: number }>();
   const [name, setName] = useState(plan.project.name);
   const [draft, setDraft] = useState(plan.appearance);
+  const [files, setFiles] = useState<Partial<Record<ArtworkKind, File>>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const artwork = {
-    logo: useArtwork(draft.logo), favicon: useArtwork(draft.favicon),
-    banner: useArtwork(draft.banner), mascot: useArtwork(draft.mascot),
+    logo: useArtwork(files.logo ?? draft.logo, info?.maxImageBytes),
+    favicon: useArtwork(files.favicon ?? draft.favicon, info?.maxImageBytes),
+    banner: useArtwork(files.banner ?? draft.banner, info?.maxImageBytes),
+    mascot: useArtwork(files.mascot ?? draft.mascot, info?.maxImageBytes),
   };
-  const ready = images.every(([key]) => !draft[key] || artwork[key]?.url);
+  const ready = images.every(([key]) => !(files[key] || draft[key]) || artwork[key]?.url);
   const color = draft.accent ?? '#5846c6';
   const validColor = /^#[\da-f]{6}$/i.test(color);
 
@@ -101,7 +140,12 @@ export function CustomizeDialog({ plan, close, saved }: Props) {
     setSaving(true);
     setError('');
     try {
-      saved(await fetchPlan('/api/appearance', { version: plan.version, name, appearance: draft }));
+      const uploads: Partial<Record<ArtworkKind, string>> = {};
+      for (const [key] of images) {
+        const file = files[key];
+        if (file) uploads[key] = await encode(file);
+      }
+      saved(await fetchPlan('/api/appearance', { version: plan.version, name, appearance: draft, uploads }));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
       setSaving(false);
@@ -111,6 +155,7 @@ export function CustomizeDialog({ plan, close, saved }: Props) {
   function reset() {
     setName('');
     setDraft(defaults);
+    setFiles({});
     setError('');
   }
 
@@ -158,23 +203,34 @@ export function CustomizeDialog({ plan, close, saved }: Props) {
             </section>
             <section>
               <h3>Artwork</h3>
-              <p>Use paths from the project root. Sizes are recommendations.</p>
-              {images.map(([key, label, size, file]) => (
-                <label key={key}>
-                  {label} <small>{size}</small>
-                  <span className="image-path">
+              <p>Choose files with Browse or enter a project-relative path.
+                Selected files are copied to <code>.diw/artwork/</code> when you save.</p>
+              {images.map(([key, label, size]) => (
+                <div key={key}>
+                  <label htmlFor={'image-' + key}>{label} <small>{size}</small></label>
+                  <div className="image-path">
                     {artwork[key]?.url && <img src={artwork[key]?.url} alt="" />}
-                    <input aria-label={label} placeholder={'.diw/' + file} value={draft[key] ?? ''}
+                    <input id={'image-' + key} aria-label={label} placeholder="No image"
+                      title={files[key]?.name ?? draft[key] ?? undefined}
+                      readOnly={!!files[key]} value={files[key]?.name ?? draft[key] ?? ''}
                       onChange={(e) => setDraft({ ...draft, [key]: e.target.value || null })} />
-                  </span>
+                    <Browse label={label} select={(file) => setFiles({ ...files, [key]: file })} />
+                    {(files[key] || draft[key]) && (
+                      <button type="button" aria-label={'Remove ' + label} onClick={() => {
+                        setFiles({ ...files, [key]: undefined });
+                        setDraft({ ...draft, [key]: null });
+                      }}>×</button>
+                    )}
+                  </div>
                   {artwork[key]?.error && <small role="alert">{artwork[key]?.error}</small>}
                   {key === 'banner' && <small className="banner-hint">
                     {artwork.banner?.size && 'Image: ' + artwork.banner.size + '. '}
                     Edges crop on small screens. Keep the subject centered.
                   </small>}
-                </label>
+                </div>
               ))}
-              <p>SVG, PNG, JPEG, WebP, GIF or ICO. Clear a path to remove the image.</p>
+              <p>SVG, PNG, JPEG, WebP, GIF or ICO{info && ' up to ' + info.maxImageBytes / mib + ' MiB each'}.
+                Sizes above are recommended.</p>
             </section>
           </fieldset>
         </div>

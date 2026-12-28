@@ -4,7 +4,7 @@ use crate::{
     storage::{Change, Customization, Error, Store},
 };
 use axum::{
-    extract::{Path, Request, State},
+    extract::{DefaultBodyLimit, Path, Request, State},
     http::{header, StatusCode},
     middleware::{self, Next},
     response::{IntoResponse, Response},
@@ -58,7 +58,15 @@ pub fn router(store: Store, host: String) -> Router {
         );
     app.route("/api/plan", get(read))
         .route("/api/tasks/{id}", patch(update))
-        .route("/api/appearance", get(appearance_info).patch(customize))
+        .route(
+            "/api/appearance",
+            get(appearance_info)
+                .patch(customize)
+                // Four base64-encoded images plus the settings JSON.
+                .layer(DefaultBodyLimit::max(
+                    4 * Customization::MAX_ENCODED_IMAGE_BYTES + 2 * 1024 * 1024,
+                )),
+        )
         .route("/api/appearance/preview", post(preview))
         .route("/artwork/{kind}", get(artwork))
         .layer(middleware::from_fn_with_state(host, local_only))
@@ -70,6 +78,7 @@ async fn appearance_info(State(store): State<Arc<Store>>) -> Json<serde_json::Va
     let path = store.config_path();
     Json(serde_json::json!({
         "config": path.strip_prefix(root).unwrap_or(&path),
+        "maxImageBytes": Customization::MAX_IMAGE_BYTES,
         "defaultName": root.file_name().unwrap_or_default().to_string_lossy(),
     }))
 }

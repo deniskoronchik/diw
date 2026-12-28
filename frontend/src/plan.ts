@@ -106,8 +106,10 @@ export interface Plan {
   };
 }
 
+export type ArtworkKind = 'logo' | 'favicon' | 'banner' | 'mascot';
+
 type PlanUpdate = { version: string } & (
-  | { name: string; appearance: Plan['appearance'] }
+  | { name: string; appearance: Plan['appearance']; uploads?: Partial<Record<ArtworkKind, string>> }
   | { actor?: string; operation: { action: string; [key: string]: unknown } }
   | (Pick<Task, 'status' | 'evidence'> & {
       commits?: string[];

@@ -86,7 +86,9 @@ unit and do not affect queue order.
 
 The dashboard's **Customize** editor updates `project.name` and
 [`[appearance]` settings](customize.md) in this file. Image paths are
-relative to the project root containing `.diw/`.
+relative to the project root containing `.diw/`. Saving images selected
+with **Browse** creates copies in `.diw/artwork/`. Include referenced
+images when committing the configuration.
 
 The examples use sequential task IDs for readability. The file format
 also accepts nonsequential IDs. It leaves the allocation strategy open.

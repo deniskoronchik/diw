@@ -4,7 +4,8 @@
 
 ## Unreleased
 
-- Preview and save dashboard settings with **Customize**. Run `diw customize`
+- Preview and save dashboard settings with **Customize**. Choose images
+  with **Browse** to copy them into the project on save. Run `diw customize`
   for offline instructions and recommended artwork sizes.
 
 ## 0.1.0
