@@ -709,3 +709,104 @@ footer {
     font-size: 26px;
   }
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.actions button[aria-pressed='true'] {
+  background: #eeecff;
+  color: #4736a0;
+  border-color: #9c8bd5;
+}
+.directory-filters {
+  margin: 0;
+  padding: 0 24px 16px;
+  align-items: center;
+}
+.directory-filters button,
+.directory-filters select {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.tag-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.task-context {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 4px;
+}
+.directory-fields {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.directory-dialog {
+  overflow-wrap: anywhere;
+}
+.directory-dialog details {
+  margin-top: 18px;
+}
+.directory-dialog summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--control);
+}
+.task-copy {
+  white-space: pre-wrap;
+  margin-top: 8px;
+}
+.directory-dialog pre {
+  font: inherit;
+  font-size: 14px;
+  color: var(--muted);
+  white-space: pre-wrap;
+  max-height: 180px;
+  overflow: auto;
+}
+.directory-dialog .check-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 400;
+  margin-top: 8px;
+}
+.check-item input {
+  margin: 0;
+  flex: none;
+  width: 17px;
+  min-height: 17px;
+  accent-color: var(--control);
+}
+.selection-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.directory-dialog .error {
+  position: sticky;
+  bottom: 0;
+}
+@media (max-width: 760px) {
+  .directory-filters {
+    padding: 0 14px 14px;
+  }
+  .list .line {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-inline: 14px;
+  }
+  .selection-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

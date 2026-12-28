@@ -1,7 +1,10 @@
-use super::{Commit, Phase, Status, Step, StepProgress, StepStatus, Task, TaskResult};
+use crate::plan::{Commit, Phase, Status, Step, StepProgress, StepStatus, Task, TaskResult};
 use std::collections::{HashMap, HashSet};
 
-pub(super) fn parse(source: &str) -> Result<Vec<Phase>, String> {
+pub(super) fn parse(
+    source: &str,
+    positions: &mut HashMap<String, usize>,
+) -> Result<Vec<Phase>, String> {
     let mut phases: Vec<Phase> = Vec::new();
     let lines: Vec<_> = source.lines().collect();
     let mut task_end = 0;
@@ -96,6 +99,7 @@ pub(super) fn parse(source: &str) -> Result<Vec<Phase>, String> {
             }) {
                 return Err(format!("Duplicate or misplaced task field for {id}"));
             }
+            positions.insert(id.into(), start);
             phase.tasks.push(Task {
                 id: id.into(),
                 title: title.into(),
@@ -117,14 +121,14 @@ pub(super) fn parse(source: &str) -> Result<Vec<Phase>, String> {
                 progress,
                 available: false,
                 blocker: false,
-                status_line: start,
+                details: None,
             });
         }
     }
     if phases.is_empty() || phases.iter().any(|p| p.tasks.is_empty()) {
         return Err("Expected phases with tasks".into());
     }
-    validate_dependencies(&phases)?;
+    crate::plan::validate_dependencies(&phases)?;
     Ok(phases)
 }
 
@@ -180,30 +184,4 @@ fn heading(header: &str, index: usize) -> Result<(&str, &str), String> {
                 && id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
         })
         .ok_or_else(|| format!("Invalid heading on line {}", index + 1))
-}
-
-fn validate_dependencies(phases: &[Phase]) -> Result<(), String> {
-    let mut tasks = HashMap::new();
-    for task in phases.iter().flat_map(|p| &p.tasks) {
-        if tasks.insert(&task.id, task).is_some() {
-            return Err(format!("Duplicate task {}", task.id));
-        }
-    }
-    let mut resolved = HashSet::new();
-    while resolved.len() < tasks.len() {
-        let before = resolved.len();
-        for task in tasks.values() {
-            if task.depends_on.iter().all(|dep| resolved.contains(dep)) {
-                resolved.insert(task.id.clone());
-            }
-        }
-        if before == resolved.len() {
-            let unresolved = tasks.values().find(|t| !resolved.contains(&t.id)).unwrap();
-            return Err(format!(
-                "Missing or circular dependency for {}",
-                unresolved.id
-            ));
-        }
-    }
-    Ok(())
 }

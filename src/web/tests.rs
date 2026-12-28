@@ -8,6 +8,34 @@ use tower::ServiceExt;
 
 const HOST: &str = "127.0.0.1:9876";
 
+#[tokio::test]
+async fn legacy_http_contract_preserves_bytes_after_rejected_patch() {
+    let f = Fixture::new(SOURCE);
+    let response = f.read().await;
+    let version = &response["version"];
+    assert!(version.as_str().is_some_and(|s| !s.is_empty()));
+    assert_eq!(
+        response["phases"][0]["tasks"][0],
+        json!({
+            "id":"WEB-001","title":"First","status":"todo","priority":"P0",
+            "dependsOn":[],"acceptance":"A check.","evidence":"—","result":null,
+            "commits":[],"steps":[],"progress":null,"available":true,"blocker":true
+        })
+    );
+    assert_eq!(
+        f.send(json!({"status":"done","evidence":"Incomplete","version":version}))
+            .await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(fs::read_to_string(&f.file).unwrap(), SOURCE);
+    assert_eq!(f.patch(version, "in_progress", "—").await, StatusCode::OK);
+    assert_eq!(f.patch(version, "todo", "—").await, StatusCode::CONFLICT);
+    assert_eq!(
+        fs::read_to_string(&f.file).unwrap(),
+        SOURCE.replacen("Status: todo", "Status: in_progress", 1)
+    );
+}
+
 const SOURCE: &str = "# Sample plan
 
 Keep this comment.
@@ -387,4 +415,58 @@ async fn only_named_project_images_are_served() {
                 .contains_key(header::CONTENT_SECURITY_POLICY));
         }
     }
+}
+
+#[tokio::test]
+async fn directory_rechecks_metadata_and_revision_before_writing() {
+    let mut f = Fixture::new(SOURCE);
+    let root = f._dir.path();
+    crate::storage::initialize(root).unwrap();
+    let dir = root.join(".diw");
+    fs::write(
+        dir.join("config.toml"),
+        "[appearance]\nlogo='.diw/logo.svg'",
+    )
+    .unwrap();
+    fs::write(dir.join("logo.svg"), "<svg/>").unwrap();
+    let store = Store::select(
+        Selection {
+            plan: None,
+            config: root.join("diw.toml"),
+            explicit: false,
+        },
+        false,
+    )
+    .unwrap();
+    f.app = router(store, HOST.into());
+    let before = f.read().await;
+    assert_eq!(before["directory"]["schemaVersion"], 1);
+    let create =
+        json!({"version":before["version"],"operation":{"action":"create","title":"Ship it"}});
+    assert_eq!(f.send(create.clone()).await, StatusCode::OK);
+    assert_eq!(f.send(create).await, StatusCode::CONFLICT);
+    let plan = f.read().await;
+    let version = &plan["version"];
+    assert_eq!(
+        f.patch(version, "done", "Cannot use a legacy request")
+            .await,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    let start = json!({"version":version,"actor":"sam","operation":{"action":"start"}});
+    let artwork = Request::get("/artwork/logo")
+        .header(header::HOST, HOST)
+        .body(Body::empty())
+        .unwrap();
+    assert_eq!(
+        f.app.clone().oneshot(artwork).await.unwrap().status(),
+        StatusCode::OK
+    );
+    fs::write(dir.join("config.toml"), "# updated").unwrap();
+    assert_eq!(f.send(start.clone()).await, StatusCode::CONFLICT);
+    fs::write(dir.join("metadata.toml"), "schema_version=99").unwrap();
+    assert_eq!(f.send(start).await, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(fs::read_to_string(&f.file).unwrap(), SOURCE);
+    assert!(fs::read_to_string(dir.join("tasks/WEB-001.md"))
+        .unwrap()
+        .contains("status = \"todo\""));
 }

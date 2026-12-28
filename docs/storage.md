@@ -2,9 +2,9 @@
 
 [Home](../README.md) · [Task workflow](workflow.md) · [Versioning and compatibility](versioning.md) · [Current roadmap format](format.md)
 
-**Design for directory schema 1.** This document describes the planned
-file layout. The current CLI and dashboard still use a single Markdown
-roadmap and optional `diw.toml`. No directory migration runs on upgrade.
+**Directory schema 1.** Create an empty project with `diw init --format directory`.
+For a single-file roadmap, follow the [import guide](cli.md#directory-projects).
+Upgrading diw never converts existing files.
 
 Each task has one Markdown file at a stable path. Its priority determines
 where it belongs in the work queue. A group organizes related tasks, tags
@@ -202,6 +202,7 @@ Check both LF and CRLF input.
 | --- | --- |
 | `type` | `task` (default), `feature`, `bug`, `refactor`, `research`, `docs` or `chore` |
 | `priority` | `P0` (critical), `P1` (high), `P2` (normal, default) or `P3` (low) |
+| `order` | Optional integer for source order within a group. Import sets it independently of queue ordering. |
 | `status` | `todo`, `in_progress`, `review`, `done` or `cancelled` |
 | `group`, `release` | At most one ID of each kind. Each assignment is independent. |
 | `parent` | Optional parent task ID for a separately tracked subtask |
@@ -285,6 +286,19 @@ blocker can itself be ready to start. Here `NOTE-002` blocks `v1.0` and
 `NOTE-003` has no target release. Release membership never changes queue order.
 
 ## Validation and safe edits
+
+Run [`diw check`](cli.md#check-a-project) to validate the stored project.
+The scan checks metadata, shared configuration, every entity in the three
+collections, filenames, TOML headers, recognized Markdown sections,
+checklists, merge conflict markers and references. It checks the spelling
+of explicit commit hashes without requiring a local Git history. Historical
+imports may lack result or verification sections.
+
+The scan also checks UTF-8 readability of optional `AGENT.md`, `.gitignore`
+and Markdown templates. Templates starting with `+++` must have a complete
+TOML header and may omit entity fields. Configured artwork must resolve
+to a readable file inside the project with a supported image extension.
+The scan skips image decoding, unrelated files, caches, locks and backups.
 
 - Resolve all references, including tag IDs. Reject duplicate IDs,
   missing targets, self-links and cycles in either the dependency graph

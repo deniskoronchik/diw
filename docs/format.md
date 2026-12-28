@@ -1,5 +1,8 @@
 # diw roadmap format
 
+This guide covers single-file projects. For one file per task, see
+[directory storage](storage.md) and [explicit import](cli.md#directory-projects).
+
 [Home](../README.md) · [CLI guide](cli.md) · [Complete example](../examples/ROADMAP.md)
 
 Save a UTF-8 Markdown file with at least one phase and one task per phase.

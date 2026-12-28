@@ -46,7 +46,7 @@ Follow the [project language policy](CONTRIBUTING.md#language).
 - Follow the [versioning policy](docs/versioning.md). Keep application
   releases, storage schemas, public API versions and edit revisions independent.
   The existing JSON `version` is a concurrency token.
-- Preserve single-file roadmaps. For the planned directory format, use one
+- Preserve single-file roadmaps. For the directory format, use one
   project-wide `schema_version` in Git-tracked `.diw/metadata.toml`. Check it
   before parsing project data. Never infer a schema from the directory name.
 - Keep all released formats readable and migratable indefinitely. Allow

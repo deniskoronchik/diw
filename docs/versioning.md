@@ -5,14 +5,11 @@
 Upgrading diw must leave project files untouched. A team chooses when to
 change its storage format, independently of when each member upgrades diw.
 
-**Available today.** diw reads and edits a single Markdown roadmap, usually
-`ROADMAP.md`, with optional settings in `diw.toml`. The JSON `version` field
-protects edits against concurrent changes.
-
-**Planned directory format.** The rules below define the contract for
-`.diw/metadata.toml`, one file per task and explicit migrations. The current
-`diw init` does not create this metadata. Import and migration operations
-described here are design requirements for future releases.
+**Supported formats.** Use a single Markdown roadmap with optional `diw.toml` or
+[directory schema 1](storage.md). Run `diw init --format directory` to create
+a new directory project. See the [import and recovery guide](cli.md#directory-projects)
+for existing projects. The first directory schema has no earlier directory
+versions. The migration policy below applies when a successor ships.
 
 ## What each version means
 

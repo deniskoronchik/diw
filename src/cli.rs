@@ -1,3 +1,4 @@
+mod directory;
 mod output;
 
 use crate::{
@@ -7,7 +8,32 @@ use crate::{
 use clap::{Args, Subcommand};
 use std::process::ExitCode;
 
+pub fn check(report: crate::storage::Report, json: bool) -> ExitCode {
+    if json {
+        println!("{}", serde_json::to_string(&report).unwrap());
+    } else if let Some(counts) = &report.counts {
+        println!("OK ({})  Tasks: {}", report.format, counts.tasks);
+        if report.format == "directory" {
+            println!(
+                "Groups: {}  Releases: {}  Tags: {}  Templates: {}",
+                counts.groups, counts.releases, counts.tags, counts.templates
+            );
+        }
+    } else {
+        for error in &report.errors {
+            eprintln!("{error}");
+        }
+        eprintln!("Check failed. Errors: {}", report.errors.len());
+    }
+    if report.valid {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
 pub struct Options {
+    pub actor: Option<String>,
     pub json: bool,
     pub command: Option<Command>,
 }
@@ -20,6 +46,56 @@ pub enum Command {
     List(Filter),
     /// Show steps, progress, acceptance criteria, dependencies, evidence and the task result.
     Show { id: String },
+    /// Suggest one task without claiming it.
+    Next(Filter),
+    /// Create a directory task with an explicit ID.
+    Create {
+        #[command(flatten)]
+        edit: Edit,
+        title: String,
+        #[command(flatten)]
+        fields: crate::storage::Fields,
+    },
+    /// Update selected directory task fields.
+    #[command(name = "edit")]
+    UpdateFields {
+        #[command(flatten)]
+        edit: Edit,
+        #[command(flatten)]
+        fields: crate::storage::Fields,
+    },
+    /// Clear a manual blocker.
+    Unblock(Edit),
+    /// Request review with changes and verification.
+    Review {
+        #[command(flatten)]
+        edit: Edit,
+        evidence: String,
+        #[arg(long)]
+        changes: String,
+    },
+    /// Return a review for further work.
+    Return {
+        #[command(flatten)]
+        edit: Edit,
+        reason: String,
+    },
+    /// Accept a verified task in review.
+    Accept(Edit),
+    /// Cancel an open task.
+    Cancel {
+        #[command(flatten)]
+        edit: Edit,
+        reason: String,
+    },
+    /// Mark an acceptance criterion by its one-based index.
+    Criterion {
+        #[command(flatten)]
+        edit: Edit,
+        number: std::num::NonZeroUsize,
+        #[arg(value_parser=["todo","done"])]
+        status: String,
+    },
     /// Append one or more to-do steps in order.
     AddStep {
         #[command(flatten)]
@@ -87,10 +163,19 @@ pub struct Filter {
     /// Only tasks with all dependencies complete and status todo.
     #[arg(long, conflicts_with = "status")]
     ready: bool,
-    #[arg(long, value_parser = ["todo", "in_progress", "blocked", "done"])]
+    #[arg(long, value_parser = ["todo", "in_progress", "blocked", "done","review","cancelled"])]
     status: Option<String>,
-    #[arg(long, value_parser = ["P0", "P1", "P2"])]
+    #[arg(long, value_parser = ["P0", "P1", "P2","P3"])]
     priority: Option<String>,
+    /// Filter directory tasks by group.
+    #[arg(long)]
+    group: Option<String>,
+    /// Require every supplied tag.
+    #[arg(long = "tag")]
+    tags: Vec<String>,
+    /// Limit directory results to one release.
+    #[arg(long)]
+    release: Option<String>,
     /// Select a phase by ID, even if excluded.
     #[arg(long)]
     phase: Option<String>,
@@ -127,6 +212,9 @@ impl Options {
 
     fn execute(self, store: &Store) -> Result<(), Error> {
         let plan = store.read()?;
+        if store.directory {
+            return directory::execute(self, store, &plan);
+        }
         let apply = |edit: Edit, status, note: Option<&str>, result| {
             let update = edit.change(&plan, status, note, result)?;
             let updated = store.update(&edit.id, update)?;
@@ -134,7 +222,19 @@ impl Options {
         };
         match self.command.unwrap_or(Command::Summary) {
             Command::Summary => output::summary(&plan, self.json),
-            Command::List(filter) => output::list(&plan, filter, self.json),
+            Command::List(filter) => {
+                if filter.group.is_some()
+                    || !filter.tags.is_empty()
+                    || filter.release.is_some()
+                    || filter.priority.as_deref() == Some("P3")
+                    || matches!(filter.status.as_deref(), Some("review" | "cancelled"))
+                {
+                    return Err(Error::Invalid(
+                        "This filter requires a directory project.".into(),
+                    ));
+                }
+                output::list(&plan, filter, self.json)
+            }
             Command::Show { id } => output::show(&plan, &id, self.json),
             Command::AddStep { edit, titles } => {
                 let mut steps = plan.task(&edit.id).ok_or(Error::Missing)?.steps.clone();
@@ -177,6 +277,9 @@ impl Options {
                     questions,
                 }),
             ),
+            _ => Err(Error::Invalid(
+                "This command requires a directory project.".into(),
+            )),
         }
     }
 }
@@ -212,6 +315,17 @@ impl Links {
             }
         } else {
             commits.extend(self.hashes);
+        }
+        if store.directory {
+            let updated = store.change(
+                &id,
+                crate::storage::Change {
+                    version: self.edit.if_version.unwrap_or_else(|| plan.version.clone()),
+                    actor: None,
+                    operation: crate::storage::Action::Commits { hashes: commits },
+                },
+            )?;
+            return directory::show(&updated, &id, json);
         }
         let updated = store.update(
             &id,

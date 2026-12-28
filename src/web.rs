@@ -1,6 +1,6 @@
 use crate::{
     plan::{Plan, Update},
-    storage::{Error, Store},
+    storage::{Change, Error, Store},
 };
 use axum::{
     extract::{Path, Request, State},
@@ -59,24 +59,10 @@ pub fn router(store: Store, host: String) -> Router {
 
 async fn artwork(State(store): State<Arc<Store>>, Path(kind): Path<String>) -> Response {
     let image = tokio::task::spawn_blocking(move || {
-        let settings = store.selection.load().ok()?;
-        let root = store.selection.root().canonicalize().ok()?;
-        let file = root
-            .join(settings.appearance.image(&kind)?)
-            .canonicalize()
-            .ok()?;
-        if !file.starts_with(&root) || !file.is_file() {
-            return None;
-        }
-        let mime = match file.extension()?.to_str()?.to_ascii_lowercase().as_str() {
-            "svg" => "image/svg+xml",
-            "png" => "image/png",
-            "jpg" | "jpeg" => "image/jpeg",
-            "webp" => "image/webp",
-            "gif" => "image/gif",
-            "ico" => "image/x-icon",
-            _ => return None,
-        };
+        let settings = store.settings().ok()?;
+        let (file, mime) = settings
+            .appearance
+            .resolve_image(store.selection.root(), &kind)?;
         Some((mime, std::fs::read(file).ok()?))
     })
     .await;
@@ -119,12 +105,23 @@ async fn read(State(store): State<Arc<Store>>) -> Result<Json<Plan>, Error> {
     run(move || store.read()).await
 }
 
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum TaskEdit {
+    Single(Update),
+    Directory(Change),
+}
+
 async fn update(
     State(store): State<Arc<Store>>,
     Path(id): Path<String>,
-    Json(change): Json<Update>,
+    Json(change): Json<TaskEdit>,
 ) -> Result<Json<Plan>, Error> {
-    run(move || store.update(&id, change)).await
+    run(move || match change {
+        TaskEdit::Single(change) => store.update(&id, change),
+        TaskEdit::Directory(change) => store.change(&id, change),
+    })
+    .await
 }
 
 async fn run(

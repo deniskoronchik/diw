@@ -3,6 +3,78 @@ use std::fs;
 use std::process::{Command, Output};
 use tempfile::TempDir;
 
+#[test]
+fn legacy_contract_keeps_custom_crlf_project_and_opaque_version() {
+    let f = Fixture::new();
+    let root = f.root.path();
+    let custom = root.join("custom");
+    fs::create_dir(&custom).unwrap();
+    let path = custom.join("board.md");
+    let source = include_str!("fixtures/legacy.md").replace("\r\n","\n")
+        .replace("- What changed: Added the project wizard.\n- Review notes: Check the empty state.\n- Open questions: None\n","")
+        .replace('\n',"\r\n");
+    fs::write(&path, &source).unwrap();
+    let config = "[project]\nname='Frozen'\nroadmap='board.md'\n[release]\nexclude_phases=['12','Backlog']\n[appearance]\nlogo='logo.svg'";
+    fs::write(custom.join("settings.toml"), config).unwrap();
+    for _ in 0..2 {
+        assert!(Command::new(env!("CARGO_BIN_EXE_diw"))
+            .current_dir(root)
+            .args(["init", "--config", "custom/settings.toml"])
+            .output()
+            .unwrap()
+            .status
+            .success());
+    }
+    let args = ["--config", "custom/settings.toml"];
+    let read = |tail: &[&str]| f.read(&[args.as_slice(), tail].concat());
+    let summary = read(&["summary"]);
+    assert_eq!(
+        summary["summary"],
+        serde_json::json!({"total":2,"done":1,"todo":1,"blocked":0,"blockers":1,"inProgress":0,"available":1})
+    );
+    let version = summary["version"].as_str().unwrap();
+    assert!(!version.is_empty());
+    let list = read(&["list", "--ready"]);
+    assert_eq!(
+        list,
+        serde_json::json!({"version":version,"tasks":[{
+            "id":"OLD-002","phase":"11","title":"Publish the project","available":true,
+            "priority":"P0","release":true,"blocker":true,"commits":[],"dependsOn":["OLD-001"],
+            "status":"todo","progress":{"done":1,"total":2,"percent":50}
+        }]})
+    );
+    let show = read(&["show", "OLD-002"]);
+    assert_eq!(show["version"], version);
+    assert!(show["dependencies"][0]["result"].is_null());
+    assert_eq!(
+        show["dependencies"][0]["commits"][0]["hash"],
+        "a".repeat(40)
+    );
+    assert_eq!(
+        read(&["--plan", "ROADMAP.md", "show", "TEST-001"])["task"]["id"],
+        "TEST-001"
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), source);
+    let changed = read(&["start", "OLD-002", "--if-version", version]);
+    assert_ne!(changed["version"], version);
+    f.reject(&[
+        "--config",
+        "custom/settings.toml",
+        "reopen",
+        "OLD-002",
+        "--if-version",
+        version,
+    ]);
+    assert_eq!(
+        fs::read_to_string(path).unwrap(),
+        source.replacen("Status: todo", "Status: in_progress", 1)
+    );
+    assert_eq!(
+        fs::read_to_string(custom.join("settings.toml")).unwrap(),
+        config
+    );
+}
+
 struct Fixture {
     root: TempDir,
 }

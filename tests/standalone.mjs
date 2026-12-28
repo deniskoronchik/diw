@@ -77,3 +77,51 @@ test('a copied binary can initialize, serve and edit a roadmap', { timeout: 3000
     }
   }
 });
+
+test('a copied binary can import, serve and edit a directory project', { timeout: 45000 }, async (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'diw-directory-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true, maxRetries: 3 }));
+  const file = process.platform === 'win32' ? 'diw.exe' : 'diw';
+  const bin = join(cwd, file);
+  copyFileSync(join('target', 'release', file), bin);
+  const options = { cwd, env: { ...process.env, PATH: '', TMPDIR: cwd, TEMP: cwd, TMP: cwd }, windowsHide: true };
+  const run = (...args) => execFileSync(bin, args, { ...options, encoding: 'utf8', stdio: 'pipe' });
+  const read = (...args) => JSON.parse(run(...args, '--json'));
+  const load = (name) => readFileSync(join(cwd, name), 'utf8');
+  run('init');
+  const source = load('ROADMAP.md');
+  const preview = read('import', 'ROADMAP.md', '--dry-run');
+  assert.equal(preview.dryRun, true);
+  assert.equal(preview.backup, null);
+  const converted = read('import', 'ROADMAP.md');
+  assert.equal(readFileSync(join(converted.backup, 'ROADMAP.md'), 'utf8'), source);
+  assert.equal(read('summary').directory.schemaVersion, 1);
+  assert.equal(read('check').counts.tasks, 2);
+  assert.equal(read('--plan', 'ROADMAP.md', 'check').valid, true);
+  const server = spawn(bin, ['serve', '--port', '0'], { ...options, stdio: ['ignore', 'pipe', 'pipe'] });
+  try {
+    const lines = createInterface({ input: server.stdout });
+    const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(12000) });
+    const url = line.match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+    const plan = await (await fetch(url + '/api/plan')).json();
+    const claim = await fetch(url + '/api/tasks/TASK-001', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', origin: url },
+      body: JSON.stringify({ version: plan.version, actor: 'sam', operation: { action: 'start' } }),
+    });
+    assert.equal(claim.status, 200);
+    const updated = await claim.json();
+    assert.equal(read('show', 'TASK-001').task.details.assignee, 'sam');
+    run('block', 'TASK-001', 'Pending access', '--if-version', updated.version);
+    const refreshed = await (await fetch(url + '/api/plan')).json();
+    assert.equal(refreshed.phases[0].tasks[0].details.blocked, true);
+    assert.equal(load('ROADMAP.md'), source);
+    assert.equal(read('--plan', 'ROADMAP.md', 'show', 'TASK-001').task.status, 'todo');
+  } finally {
+    if (server.exitCode === null && server.signalCode === null) {
+      const exited = once(server, 'exit');
+      server.kill();
+      await exited;
+    }
+  }
+});

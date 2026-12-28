@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { fetchPlan, statuses, type Plan, type Task } from './plan';
 import { TaskDialog } from './TaskDialog';
+import { DirectoryDialog } from './DirectoryDialog';
 import './style.css';
 
 const filters = { ...statuses, available: 'Ready to start', blockers: 'Release blockers' };
@@ -14,6 +15,9 @@ function Tracker() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
   const [priority, setPriority] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
+  const [release, setRelease] = useState('');
+  const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Task>();
   const [message, setMessage] = useState('');
 
@@ -47,6 +51,7 @@ function Tracker() {
     else root.removeProperty('--accent');
   }, [plan]);
 
+  const dir = plan?.directory;
   const phases = plan?.phases ?? [];
   const selected = phases.find((p) => p.id === phaseId);
   const tasks = selected ? selected.tasks : phases.filter((p) => p.release).flatMap((p) => p.tasks);
@@ -54,11 +59,17 @@ function Tracker() {
     if (priority && task.priority !== priority) return false;
     if (filter === 'available' && !task.available) return false;
     if (filter === 'blockers' && !task.blocker) return false;
-    if (filter in statuses && task.status !== filter) return false;
+    if (filter === 'blocked' && task.details) {
+      if (!task.details.blocked) return false;
+    } else if (filter in statuses && task.status !== filter) return false;
+    if (tags.some((tag) => !task.details?.tags.includes(tag))) return false;
+    if (release && task.details?.release !== release) return false;
     return [
       task.id,
       task.title,
       task.acceptance,
+      task.details?.body,
+      ...task.details?.tags.flatMap((id) => [id, dir?.tags[id]?.name]) ?? [],
       task.evidence,
       ...task.steps.map((step) => step.title),
       ...Object.values(task.result ?? {}),
@@ -76,6 +87,8 @@ function Tracker() {
     setFilter(view);
     setQuery('');
     setPriority('');
+    setRelease('');
+    setTags([]);
   }
 
   return (
@@ -86,7 +99,7 @@ function Tracker() {
             <img src={appearance?.logo ? artwork('logo') : '/diw.svg'} width="35" height="35" alt="" />
             <span>{plan?.project.name ?? 'diw'}</span>
           </div>
-          <button disabled={loading || !!editing} onClick={refresh}>
+          <button disabled={loading || !!editing || creating} onClick={refresh}>
             <svg
               aria-hidden="true"
               width="16"
@@ -118,11 +131,11 @@ function Tracker() {
                 <h1>{appearance?.title}</h1>
                 <div className="line">
                   <span>
-                    {s.done} of {s.total} release tasks complete
+                    {s.done} of {s.total} {dir ? 'tasks' : 'release tasks'} complete
                   </span>
                   <b>{percent}%</b>
                 </div>
-                <progress max={s.total || 1} value={s.done} aria-label="Release progress" />
+                <progress max={s.total || 1} value={s.done} aria-label={dir ? 'Project progress' : 'Release progress'} />
               </div>
               <div className="stats">
                 {Object.entries({
@@ -145,24 +158,25 @@ function Tracker() {
               </div>
             </section>
             <div className="content">
-              <nav aria-label="Phases">
-                <h2>Phases</h2>
+              <nav aria-label={dir ? 'Groups' : 'Phases'}>
+                <h2>{dir ? 'Groups' : 'Phases'}</h2>
                 <button aria-pressed={!selected} onClick={() => select('')}>
-                  All release tasks <span>{s.total}</span>
+                  {dir ? 'All tasks' : 'All release tasks'} <span>{s.total}</span>
                 </button>
                 {phases.map((p) => {
                   const done = p.tasks.filter((t) => t.status === 'done').length;
                   return (
                     <button key={p.id} aria-pressed={p.id === phaseId} onClick={() => select(p.id)}>
                       <span className="phase">
-                        <small>{p.id}</small>
+                        <small>{p.id !== '_ungrouped' && p.id}</small>
+                        {dir?.groups.find((g) => g.id === p.id)?.status === 'archived' && <small>Archived</small>}
                         {p.title}
                         {!p.release && <small>Deferred</small>}
                       </span>
                       <span>
                         {done}/{p.tasks.length}
                       </span>
-                      <progress aria-label={p.title} value={done} max={p.tasks.length} />
+                      <progress aria-label={p.title} value={done} max={p.tasks.length || 1} />
                     </button>
                   );
                 })}
@@ -170,20 +184,21 @@ function Tracker() {
               <section className="list">
                 <div className="line">
                   <h2>
-                    {selected?.title ?? 'Release tasks'} <small>{visible.length}</small>
+                    {selected?.title ?? (dir ? 'All tasks' : 'Release tasks')} <small>{visible.length}</small>
                   </h2>
                   <span role="status">{message}</span>
+                  {dir && <button className="primary" disabled={loading} onClick={() => setCreating(true)}>New task</button>}
                 </div>
                 <div className="controls">
                   <select
-                    aria-label="Phase"
+                    aria-label={dir ? 'Group' : 'Phase'}
                     value={phaseId}
                     onChange={(event) => select(event.target.value)}
                   >
-                    <option value="">All release tasks</option>
+                    <option value="">{dir ? 'All tasks' : 'All release tasks'}</option>
                     {phases.map((p) => (
                       <option value={p.id} key={p.id}>
-                        {p.id} · {p.title}{!p.release && ' · Deferred'} ({p.tasks.filter((t) => t.status === 'done').length}/
+                        {p.id !== '_ungrouped' && p.id + ' · '}{p.title}{!p.release && ' · Deferred'} ({p.tasks.filter((t) => t.status === 'done').length}/
                         {p.tasks.length})
                       </option>
                     ))}
@@ -201,7 +216,7 @@ function Tracker() {
                     onChange={(event) => setFilter(event.target.value)}
                   >
                     <option value="">All statuses</option>
-                    {Object.entries(filters).map(([key, label]) => (
+                    {Object.entries(filters).filter(([key]) => dir || !['review', 'cancelled'].includes(key)).map(([key, label]) => (
                       <option value={key} key={key}>
                         {label}
                       </option>
@@ -213,11 +228,26 @@ function Tracker() {
                     onChange={(event) => setPriority(event.target.value)}
                   >
                     <option value="">All priorities</option>
-                    {['P0', 'P1', 'P2'].map((p) => (
+                    {(dir ? ['P0', 'P1', 'P2', 'P3'] : ['P0', 'P1', 'P2']).map((p) => (
                       <option key={p}>{p}</option>
                     ))}
                   </select>
                 </div>
+                {dir && (dir.releases.length > 0 || Object.keys(dir.tags).length > 0) && (
+                  <div className="directory-filters actions">
+                    {dir.releases.length > 0 && <select aria-label="Release" value={release} onChange={(e) => setRelease(e.target.value)}>
+                      <option value="">All releases</option>
+                      {dir.releases.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
+                    </select>}
+                    {Object.entries(dir.tags).map(([id, tag]) => (
+                      <button key={id} aria-pressed={tags.includes(id)}
+                        onClick={() => setTags(tags.includes(id) ? tags.filter((t) => t !== id) : [...tags, id])}>
+                        <span className="tag-dot" style={{ backgroundColor: tag.color ?? 'var(--muted)' }} />
+                        {tag.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="row heading" aria-hidden="true">
                   <span>Task</span>
                   <span>Priority</span>
@@ -237,6 +267,12 @@ function Tracker() {
                       <span className="code">{task.id}</span>
                       <span>
                         {task.title}
+                        {task.details && dir && (
+                          <span className="task-context">
+                            {[task.details.group, task.details.assignee, task.details.release,
+                              ...task.details.tags.map((id) => dir.tags[id].name)].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
                         {task.progress && (
                           <span className="step-summary">
                             <progress
@@ -251,7 +287,10 @@ function Tracker() {
                       </span>
                     </span>
                     <span className={'priority ' + task.priority}>{task.priority}</span>
-                    <span className={task.status}>{statuses[task.status]}</span>
+                    <span className={task.status}>{statuses[task.status]}
+                      {task.details?.blocked && <small className="task-context blocked">Blocked</small>}
+                      {task.details?.waiting && <small className="task-context">Waiting</small>}
+                    </span>
                     <span className="arrow" aria-hidden="true">
                       ›
                     </span>
@@ -265,7 +304,18 @@ function Tracker() {
                 )}
               </section>
             </div>
-            {editing && (
+            {dir && (editing || creating) && (
+              <DirectoryDialog plan={plan} task={editing} groupId={phaseId}
+                close={() => { setEditing(undefined); setCreating(false); }}
+                saved={(next, id, stayOpen) => {
+                  setPlan(next);
+                  setMessage(id + ' saved');
+                  setEditing(stayOpen ? next.phases.flatMap((p) => p.tasks).find((t) => t.id === id) : undefined);
+                  setCreating(false);
+                }}
+              />
+            )}
+            {editing && !dir && (
               <TaskDialog
                 task={editing}
                 plan={plan}

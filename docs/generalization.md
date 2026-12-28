@@ -2,7 +2,10 @@
 
 [Quick start](../README.md) · [TOML template](../examples/diw.toml) · [Roadmap format](format.md) · [CLI reference](cli.md)
 
-A project only needs a [Markdown roadmap](../examples/starter.md). diw reads
+For directory projects use [`.diw/config.toml`](storage.md#diwconfigtoml).
+The settings below apply to single-file projects.
+
+A single-file project only needs a [Markdown roadmap](../examples/starter.md). diw reads
 `ROADMAP.md` in the working directory by default. The dashboard and CLI use the
 same file, release rules and version.
 
@@ -35,7 +38,8 @@ command. Your roadmap and artwork can stay where they are.
 
 | Input | Resolution |
 | --- | --- |
-| No options | Use `./diw.toml` if present. Otherwise use built-in defaults. |
+| No options | Prefer a directory project in `./.diw/`. Otherwise use `./diw.toml` or built-in defaults. |
+| `--project PATH` | Select a directory project under `PATH/.diw/`. |
 | `--config PATH` | Read this file instead. Its directory becomes the project root. |
 | `project.roadmap` | Resolve from the project root. Defaults to `ROADMAP.md`. |
 | `--plan PATH` | Override the roadmap for this command. Resolve from the current working directory. |

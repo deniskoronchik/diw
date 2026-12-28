@@ -7,6 +7,134 @@ In the source checkout, `cargo tracker` runs the same CLI through
 `cargo run --quiet --locked --`. Both forms accept `--config PATH` and
 `--plan PATH` to [choose a project](generalization.md#select-a-project).
 
+## Directory projects
+
+Use `diw init --format directory` for a **new** project. This creates
+`.diw/metadata.toml`, shared settings and ignore rules. Collections can
+start empty. Create groups and releases using the [Markdown examples](storage.md)
+and register tags in `.diw/config.toml` before referencing their IDs.
+
+For an **existing** single-file project, run these commands from its root.
+Skip directory initialization before import.
+
+```sh
+diw import ROADMAP.md --dry-run
+diw import ROADMAP.md
+diw --project . check
+diw summary --json
+diw list --release imported
+diw --plan ROADMAP.md summary --json
+```
+
+The preview validates the conversion in memory. An invalid ID, collision,
+unmapped note or failed comparison stops the import. The actual import
+creates a recovery directory named `diw-recovery-*` in the system temporary
+directory and reports its path. Keep a durable copy if you need it beyond
+the system's temporary file retention period.
+
+Each phase becomes a group. Source order is recorded in `order`. Tasks in
+the original release target `imported` and excluded tasks stay outside it.
+Directory summaries count **all** tasks, so compare the original scope
+using `list --release imported`. An old `blocked` task becomes a manually
+blocked `todo` with the recorded reason. Its previous workflow stage is
+unknown. Import preserves the original files, links and historical evidence.
+
+Without selectors, diw prefers a valid directory project in the working
+directory. A folder containing only artwork or agent instructions leaves
+single-file discovery unchanged. Use `--project PATH` to select a directory
+project root. Explicit `--config PATH` and `--plan PATH` select single-file
+mode and cannot be combined with `--project`. During import, the source
+argument is relative to the working directory. A custom `--config` selects
+the settings and makes its parent the destination root.
+
+### Task commands
+
+```sh
+diw create TASK-042 "Check Markdown export" --priority P1
+diw edit TASK-042 --group export --tag markdown --tag regression
+diw list --tag markdown --tag regression
+diw next --actor alex
+diw start TASK-042 --actor alex
+diw add-step TASK-042 "Compare the exported paragraphs"
+diw step TASK-042 1 done
+diw review TASK-042 "Two paragraphs preserved" --changes "Fixed blank lines"
+diw accept TASK-042
+```
+
+Use `--actor` for selection and claiming. The identifier coordinates local
+assignments. It provides no authentication. `next` is read-only and returns
+`task: null` in JSON when no eligible work exists. Repeated `--tag` filters
+require every ID. `edit` replaces supplied fields, including complete lists.
+Use `--tag=`, `--depends-on=` or `--group=` to clear a field. Other fields
+remain intact. Use `criterion ID 1 done` to check an acceptance item.
+
+Use `block ID "Reason"` and `unblock ID` independently of task status. Use
+`return ID "Feedback"` to send a review back, `cancel ID "Reason"` to cancel
+or `reopen ID` to restore completed or cancelled work. The single-file
+`done` syntax also supports direct completion from `in_progress`. See the
+[workflow](workflow.md) for all transitions.
+
+### Conflicts, recovery and rollback
+
+Directory JSON includes `directory.schemaVersion` and `directory.capabilities`.
+Treat `version` as opaque. It covers the root, metadata, settings and all
+entity file paths and contents. Re-read before retrying a conflicting write.
+Writers sharing a checkout coordinate via `.diw/.write.lock`. Before removing
+a stale lock, stop all writers and preserve any pending content. Separate
+Git checkouts can diverge until synchronized.
+
+If publication stops, `.diw/.installing` blocks ordinary use. Check the
+original source and the backup path printed in the error or stored on the
+second line of that file. Run `diw recover PATH_TO_BACKUP` from the same
+project root to finish the recorded snapshot. Recovery refuses conflicting
+files. Inspect and preserve any later edits before resolving conflicts.
+
+To switch back, use `--plan ROADMAP.md` or the original `--config`. The two
+formats never synchronize automatically. Preserve work made after import
+before restoring an earlier Git snapshot. Restore the complete project and
+its matching metadata together.
+
+## Check a project
+
+Run `diw check` after editing files by hand, resolving a merge or importing
+a roadmap. It reads the selected project without writing files, creating
+locks, reading Git history or attempting repairs.
+
+```sh
+diw check
+diw --project . check --json
+diw --plan ROADMAP.md check
+```
+
+In CI, use `--project .` to require a directory project even when the
+checkout also contains a single-file roadmap. Pass the parent of `.diw`.
+Use `--plan` or `--config` to run the original single-file parser and
+configuration checks separately.
+
+For directory projects, the command checks the [storage rules](storage.md#validation-and-safe-edits).
+An interrupted installation or unreadable, missing or unsupported schema
+stops the scan before entity parsing. Otherwise the command reports
+independent problems across files in path order. Fix the reported problems
+and rerun the command. A malformed header can prevent further checks on
+that file.
+
+Exit code `0` means validation passed. Exit code `1` means it failed. Human
+diagnostics go to stderr. With `--json`, both outcomes produce one report
+on stdout. A successful directory report includes counts for tasks, groups,
+releases, tags and templates. On failure, `counts` is null. For example,
+a task that uses an unregistered tag produces this report.
+
+```json
+{
+  "valid": false,
+  "format": "directory",
+  "counts": null,
+  "errors": [
+    { "path": ".diw/tasks/BAD.md", "message": "Unknown tags entry: \"missing\"" }
+  ]
+}
+```
+
 ## Complete a task on a copy
 
 From the source checkout, copy the [notebook example](../examples/ROADMAP.md)
@@ -74,7 +202,7 @@ if ($LASTEXITCODE -ne 0 -or !$task.task.available) { throw 'Task unavailable' }
 diw --plan target/practice.md start EXP-002 --if-version $task.version --json
 ```
 
-Read JSON from stdout only on success. On a conflict, read the current task
+For task edits, read JSON from stdout only on success. On a conflict, read the current task
 and reconcile the changes before retrying. Check step numbers again after a
 refresh. See the repository instructions for [tracking tasks](../.agents/skills/track-release-tasks/SKILL.md)
 and [maintaining dependencies](../.agents/skills/maintain-release-plan/SKILL.md).

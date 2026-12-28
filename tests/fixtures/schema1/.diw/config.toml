@@ -1,0 +1,21 @@
+[project]
+name = "Notebook"
+prefix = "NOTE"
+
+[estimation]
+enabled = true
+unit = "points"
+
+[release]
+blocking_priorities = ["P0"]
+
+[tags.markdown]
+name = "Markdown"
+color = "#3B82F6"
+
+[tags.regression]
+name = "Regression"
+color = "#EF4444"
+
+[tags.documentation]
+name = "Documentation"

@@ -7,6 +7,24 @@ description: Maintain a diw roadmap when adding, splitting or reprioritizing tas
 
 Read the configured roadmap (default `ROADMAP.md`) and run commands from the repository root. For status and evidence alone, use [Track Release Tasks](../track-release-tasks/SKILL.md). Keep reviews read-only unless the user requested changes.
 
+## Directory projects
+
+Run `cargo tracker check --json` after imports, manual edits or merges.
+On exit code 1, inspect `errors` for file paths and reasons before editing.
+
+Check `cargo tracker summary --json` for a `directory` object. Keep the same
+`--project PATH` throughout the task when selecting a different directory
+root. Use `--plan` or `--config` for an explicit single-file project.
+
+For schema 1, use `create ID "Title"` or `edit ID` with `--if-version VERSION`
+and the current revision. Inspect the complete task before replacing tags or
+dependencies. Keep one task per file and reference existing group, release and
+tag IDs. Validate the result with `check --json`. Follow
+[the storage guide](../../../docs/storage.md) for directory fields. Never
+import a roadmap or modify schema metadata while editing tasks.
+
+The phase and field rules below apply to single-file projects.
+
 ## Choose the task and phase
 
 - Search across the whole plan with `cargo tracker list --all --search "keyword" --json`. Search covers task and step titles and IDs. Inspect similar tasks with `cargo tracker show ID --json` and check for references to their IDs in the document.

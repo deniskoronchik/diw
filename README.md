@@ -1,7 +1,7 @@
 # diw (Development in Writing)
 
-**Keep your roadmap in Git.** diw turns one Markdown file into a local
-dashboard and a CLI for developers and coding agents. Review a task’s acceptance
+**Keep your roadmap in Git.** Use a single Markdown roadmap or one file per
+task in `.diw/`. The dashboard and CLI share the same files. Review a task’s acceptance
 criteria, implementation and verification notes in the same pull request.
 
 [Quick start](#quick-start) · [Example roadmap](examples/ROADMAP.md) · [Configuration](docs/generalization.md) · [CLI](docs/cli.md) · [Contributing](CONTRIBUTING.md)
@@ -27,6 +27,27 @@ open **TASK-001** and review the first step. Saving writes directly to
 `diw init` creates a [starter roadmap](examples/starter.md) and a
 [diw.toml](examples/diw.toml) configuration file. Existing files are preserved.
 To use another roadmap, pass `--plan path/to/tasks.md` to each command.
+
+### One file per task
+
+For a new project, run these commands in an empty directory.
+
+```sh
+diw init --format directory
+diw create TASK-001 "Check the first export" --priority P1
+diw next --actor alex
+diw start TASK-001 --actor alex
+diw check
+diw serve --port 0
+```
+
+Run [`diw check`](docs/cli.md#check-a-project) after manual edits or merges.
+Use `diw --project . check --json` in CI to require a valid `.diw` project.
+
+For existing projects, preview `diw import ROADMAP.md --dry-run` before
+[importing](docs/cli.md#directory-projects). The original roadmap stays
+intact. Read about [storage](docs/storage.md), [task workflow](docs/workflow.md)
+and [version compatibility](docs/versioning.md).
 
 ### Try it from source
 
@@ -62,7 +83,7 @@ To install just the CLI from source with Rust, run
 
 ## Customize your project
 
-Only the [Markdown roadmap](docs/format.md) is required. Set a project name,
+Single-file projects only require a [Markdown roadmap](docs/format.md). Set a project name,
 choose which tasks block a release or supply your own artwork in
 [diw.toml](docs/generalization.md).
 

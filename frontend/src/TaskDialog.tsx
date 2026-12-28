@@ -137,7 +137,7 @@ export function TaskDialog({ task, plan, close, saved }: Props) {
             disabled={saving}
             onChange={(event) => setStatus(event.target.value as Status)}
           >
-            {Object.entries(statuses).map(([key, label]) => (
+            {Object.entries(statuses).filter(([key]) => !['review', 'cancelled'].includes(key)).map(([key, label]) => (
               <option
                 key={key}
                 value={key}

@@ -30,6 +30,24 @@ pub struct Appearance {
 }
 
 impl Appearance {
+    pub fn resolve_image(&self, project: &Path, kind: &str) -> Option<(PathBuf, &'static str)> {
+        let root = project.canonicalize().ok()?;
+        let file = root.join(self.image(kind)?).canonicalize().ok()?;
+        if !file.starts_with(&root) || !file.is_file() {
+            return None;
+        }
+        let mime = match file.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+            "svg" => "image/svg+xml",
+            "png" => "image/png",
+            "jpg" | "jpeg" => "image/jpeg",
+            "webp" => "image/webp",
+            "gif" => "image/gif",
+            "ico" => "image/x-icon",
+            _ => return None,
+        };
+        Some((file, mime))
+    }
+
     pub fn image(&self, name: &str) -> Option<&Path> {
         match name {
             "logo" => self.logo.as_deref(),
@@ -110,7 +128,24 @@ impl Selection {
                 "Choose a roadmap file distinct from the configuration.",
             ));
         }
-        let appearance = &mut settings.appearance;
+        settings.appearance.validate()?;
+        if settings
+            .release
+            .blocking_priorities
+            .iter()
+            .any(|p| !matches!(p.as_str(), "P0" | "P1" | "P2"))
+        {
+            return Err(invalid(
+                "release.blocking_priorities accepts P0, P1 and P2.",
+            ));
+        }
+        Ok(settings)
+    }
+}
+impl Appearance {
+    pub fn validate(&mut self) -> io::Result<()> {
+        let invalid = |reason: &str| io::Error::new(ErrorKind::InvalidData, reason.to_owned());
+        let appearance = self;
         if appearance.title.trim().is_empty() {
             appearance.title = "Release tracker".into();
         }
@@ -138,16 +173,6 @@ impl Selection {
                 }
             }
         }
-        if settings
-            .release
-            .blocking_priorities
-            .iter()
-            .any(|p| !matches!(p.as_str(), "P0" | "P1" | "P2"))
-        {
-            return Err(invalid(
-                "release.blocking_priorities accepts P0, P1 and P2.",
-            ));
-        }
-        Ok(settings)
+        Ok(())
     }
 }

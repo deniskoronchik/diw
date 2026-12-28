@@ -2,10 +2,8 @@
 
 [Directory storage](storage.md) · [Versioning](versioning.md) · [Current CLI](cli.md)
 
-**Design for directory schema 1.** This guide describes the planned workflow
-for developers and coding agents. The examples below specify future CLI
-behavior. For existing single-file projects, use the [roadmap format](format.md)
-and current CLI.
+This workflow applies to directory schema 1. For single-file projects,
+use the [roadmap format](format.md) and [CLI guide](cli.md).
 
 Work flows through one continuous queue. The project author sets priorities
 and organizes groups. Developers and agents can take available work, verify
@@ -128,7 +126,7 @@ only matters when priorities tie. If DIW-012 is blocked, select DIW-008.
 If DIW-019 is already in progress for the requesting agent, resume it before
 starting a new P0. The author can explicitly direct the agent to DIW-012.
 
-## Proposed CLI
+## CLI examples
 
 These commands use the queue above. Its tag IDs must be registered in the
 project's `.diw/config.toml`.
@@ -139,9 +137,9 @@ diw list --group authentication
 diw list --priority P0
 diw list --tag backend
 diw list --tag backend --tag security
-diw next
-diw next --group dashboard
-diw next --tag frontend
+diw next --actor alex
+diw next --actor alex --group dashboard
+diw next --actor alex --tag frontend
 ```
 
 `list` reports matching tasks. `next` recommends one candidate for the current
@@ -150,19 +148,18 @@ must carry every requested tag, so the two-tag query matches only DIW-012.
 Tags have no effect on ordering, review requirements or transitions.
 
 ```sh
-diw start DIW-012
+diw start DIW-012 --actor alex
 diw block DIW-012 "Waiting for test credentials"
 diw unblock DIW-012
-# Record the work and verification in the task before requesting review.
-diw review DIW-012
+diw review DIW-012 "Session expiry test passed" --changes "Fixed session expiry"
+diw accept DIW-012
 # After acceptance, reopen the task if the issue recurs.
 diw reopen DIW-012
 ```
 
 ## Acceptance scenarios
 
-Use the same cases for CLI and dashboard behavior when implementing the
-directory format.
+Use these cases to check CLI and dashboard behavior.
 
 | Scenario | Expected result |
 | --- | --- |

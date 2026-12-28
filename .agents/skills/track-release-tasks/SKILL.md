@@ -7,6 +7,23 @@ description: Use the diw release tracker to report progress, find ready work, in
 
 Run `cargo tracker` from the repository root. The CLI reads `diw.toml` when present and defaults to `ROADMAP.md`. Keep any `--config PATH` and `--plan PATH` overrides consistent across commands. For a standalone binary, replace `cargo tracker` with `diw`. For progress reports, planning and investigation, use only read commands.
 
+## Directory projects
+
+Run `cargo tracker check --json` after imports, manual edits or merges.
+On exit code 1, inspect `errors` for file paths and reasons before editing.
+
+For `directory.schemaVersion = 1` in summary JSON, keep the same `--project PATH`
+when selecting another root. Use `next --actor NAME --json` to recommend work,
+then `start ID --actor NAME --if-version VERSION --json` to claim it. Review
+`task.details` for manual blocks, dependencies, tags and acceptance items.
+Use `unblock ID` to clear a manual blocker and `criterion ID NUMBER done` to
+record a verified criterion. Use the latest `--if-version` for every write.
+
+Use `review ID "Evidence" --changes "Result"` to request review, `return ID "Feedback"`
+for changes or `accept ID` to approve verified work. Direct completion uses
+the `done` command below. See [the workflow](../../../docs/workflow.md).
+The single-file rules below describe phases and the legacy blocked status.
+
 ## Find the relevant work
 
 | Question | Command |

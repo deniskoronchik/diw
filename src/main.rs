@@ -24,10 +24,16 @@ struct Options {
     /// Use a specific TOML file instead of ./diw.toml.
     #[arg(long, global = true)]
     config: Option<PathBuf>,
+    /// Use the directory project at PATH/.diw.
+    #[arg(long, global=true, conflicts_with_all=["config","plan"])]
+    project: Option<PathBuf>,
+    /// Directory task owner for next and start.
+    #[arg(long, global = true)]
+    actor: Option<String>,
     /// Dashboard port on 127.0.0.1. Use 0 to choose a free port.
     #[arg(long, global = true, default_value_t = 8787)]
     port: u16,
-    /// Emit one JSON document for a task command.
+    /// Emit one JSON document for a task command or project check.
     #[arg(long, global = true)]
     json: bool,
     #[command(subcommand)]
@@ -36,11 +42,23 @@ struct Options {
 
 #[derive(clap::Subcommand)]
 enum Mode {
+    /// Validate the selected project and its references without writing files.
+    Check,
     /// Create a starter roadmap and optional agent instructions. Keep existing files.
     Init {
         #[arg(long, value_enum)]
+        format: Option<Format>,
+        #[arg(long, value_enum)]
         agent: Option<Agent>,
     },
+    /// Import a single-file roadmap into .diw without changing the source.
+    Import {
+        source: PathBuf,
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Resume an interrupted installation using the reported backup directory.
+    Recover { backup: PathBuf },
     /// Open the local dashboard server.
     Serve,
     #[command(hide = true)]
@@ -53,11 +71,23 @@ enum Mode {
 }
 
 #[derive(Clone, clap::ValueEnum)]
+enum Format {
+    File,
+    Directory,
+}
+
+#[derive(Clone, clap::ValueEnum)]
 enum Agent {
     Codex,
     #[value(alias = "claude-code")]
     Claude,
     Generic,
+}
+
+#[test]
+fn cli_arguments_are_consistent() {
+    use clap::CommandFactory;
+    Options::command().debug_assert();
 }
 
 fn main() -> ExitCode {
@@ -71,7 +101,12 @@ fn main() -> ExitCode {
 }
 
 fn run(options: Options) -> io::Result<ExitCode> {
-    let root = std::env::current_dir()?;
+    let mut root = std::env::current_dir()?;
+    let directory = options.project.is_some();
+    if let Some(path) = options.project {
+        root = root.join(path).components().collect();
+    }
+    let explicit_config = options.config.is_some();
     let selection = Selection {
         explicit: options.config.is_some() && !matches!(options.mode, Some(Mode::Init { .. })),
         config: root.join(options.config.unwrap_or_else(|| "diw.toml".into())),
@@ -80,14 +115,55 @@ fn run(options: Options) -> io::Result<ExitCode> {
     if selection.config.file_name().is_none() {
         return Err(io::Error::other("Expected a file path for --config."));
     }
-    if let Some(Mode::Init { agent }) = options.mode {
-        let settings = selection.load()?;
-        create(
-            &settings.project.roadmap,
-            include_str!("../examples/starter.md"),
-        )?;
-        if selection.plan.is_none() {
-            create(&selection.config, include_str!("../examples/diw.toml"))?;
+    if let Some(Mode::Import { source, dry_run }) = options.mode {
+        if selection.plan.is_some() {
+            return Err(io::Error::other(
+                "Pass the source roadmap once, without --plan.",
+            ));
+        }
+        storage::import(
+            &selection,
+            &std::env::current_dir()?.join(source),
+            dry_run,
+            options.json,
+        )
+        .map_err(io::Error::other)?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let Some(Mode::Recover { backup }) = options.mode {
+        if selection.plan.is_some() || explicit_config {
+            return Err(io::Error::other(
+                "Use --project PATH to select a recovery target.",
+            ));
+        }
+        storage::recover(&root, &backup).map_err(io::Error::other)?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if let Some(Mode::Init { agent, format }) = options.mode {
+        let legacy = selection.plan.is_some() || explicit_config;
+        let use_directory = matches!(format, Some(Format::Directory))
+            || (format.is_none() && (directory || (!legacy && storage::has_directory(&root)?)));
+        if use_directory {
+            if legacy {
+                return Err(io::Error::other(
+                    "Use --project PATH for directory initialization.",
+                ));
+            }
+            storage::initialize(&root).map_err(io::Error::other)?;
+        } else {
+            if directory || (!legacy && storage::has_directory(&root)?) {
+                return Err(io::Error::other(
+                    "Use --plan PATH for a separate single-file project.",
+                ));
+            }
+            let settings = selection.load()?;
+            create(
+                &settings.project.roadmap,
+                include_str!("../examples/starter.md"),
+            )?;
+            if selection.plan.is_none() {
+                create(&selection.config, include_str!("../examples/diw.toml"))?;
+            }
         }
         if let Some(agent) = agent {
             let path = match agent {
@@ -102,7 +178,11 @@ fn run(options: Options) -> io::Result<ExitCode> {
         }
         return Ok(ExitCode::SUCCESS);
     }
-    let store = Store::new(selection);
+    let store = Store::select(selection, directory);
+    if matches!(options.mode, Some(Mode::Check)) {
+        return Ok(cli::check(storage::check(store), options.json));
+    }
+    let store = store?;
     let command = match options.mode {
         None if !cfg!(feature = "dashboard") || options.json => None,
         Some(Mode::Task(command)) => Some(command),
@@ -110,6 +190,7 @@ fn run(options: Options) -> io::Result<ExitCode> {
         _ => return serve(store, options.port).map(|()| ExitCode::SUCCESS),
     };
     Ok(cli::Options {
+        actor: options.actor,
         command,
         json: options.json,
     }
@@ -134,17 +215,8 @@ fn create(path: &Path, contents: &str) -> io::Result<()> {
 
 #[tokio::main]
 async fn serve(store: Store, port: u16) -> io::Result<()> {
-    let settings = store.selection.load()?;
+    let settings = store.read().map_err(io::Error::other)?.settings;
     let plan = &settings.project.roadmap;
-    if !plan.is_file() {
-        return Err(io::Error::new(
-            io::ErrorKind::NotFound,
-            format!(
-                "Roadmap not found at {}. Run diw init or pass --plan PATH.",
-                plan.display()
-            ),
-        ));
-    }
     if !cfg!(feature = "dashboard") {
         return Err(io::Error::other(
             "This CLI-only build has no dashboard. Run npm run package to bundle it.",

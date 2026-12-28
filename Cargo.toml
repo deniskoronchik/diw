@@ -18,7 +18,9 @@ serde_json = "1"
 sha2 = "0.10"
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net"] }
-toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+toml_edit = "0.25"
+toml = { version = "1", default-features = false, features = ["std", "parse", "serde", "display"] }
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

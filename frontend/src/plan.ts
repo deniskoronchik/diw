@@ -3,6 +3,8 @@ export const statuses = {
   in_progress: 'In progress',
   blocked: 'Blocked',
   done: 'Done',
+  review: 'In review',
+  cancelled: 'Cancelled',
 };
 
 export type Status = keyof typeof statuses;
@@ -34,7 +36,8 @@ export interface TaskResult {
 export interface Task {
   id: string;
   title: string;
-  priority: 'P0' | 'P1' | 'P2';
+  priority: 'P0' | 'P1' | 'P2' | 'P3';
+  details?: TaskDetails;
   status: Status;
   available: boolean;
   blocker: boolean;
@@ -54,7 +57,31 @@ export interface Phase {
   tasks: Task[];
 }
 
+export interface TaskDetails {
+  assignee: string | null;
+  group: string | null;
+  tags: string[];
+  release: string | null;
+  blocked: boolean;
+  blockedReason: string | null;
+  waiting: boolean;
+  criteria: Step[];
+  body: string;
+  description: string;
+  notes: string;
+}
+
+export interface Directory {
+  schemaVersion: number;
+  groups: { id: string; title: string; status: string }[];
+  releases: { id: string; title: string }[];
+  tags: Record<string, { name: string; color: string | null }>;
+  review: number;
+  cancelled: number;
+}
+
 export interface Plan {
+  directory?: Directory;
   project: { name: string; roadmap: string };
   appearance: {
     title: string;
@@ -81,7 +108,7 @@ export interface Plan {
 
 export async function fetchPlan(
   url = '/api/plan',
-  update?: Pick<Task, 'status' | 'evidence'> & {
+  update?: { version: string; actor?: string; operation: {action: string; [key: string]: unknown} } | Pick<Task, 'status' | 'evidence'> & {
     version: string;
     commits?: string[];
     steps?: Step[];
