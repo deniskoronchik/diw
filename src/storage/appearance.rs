@@ -11,12 +11,16 @@ use std::{
 };
 use toml_edit::{value, Document, Item, Table, Value};
 
+mod uploads;
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Customization {
     version: String,
     name: String,
     appearance: Appearance,
+    #[serde(default)]
+    uploads: uploads::Uploads,
 }
 
 fn invalid(reason: impl ToString) -> Error {
@@ -83,6 +87,9 @@ fn set(raw: &mut String, section: &str, key: &str, text: Option<&str>) -> Result
 }
 
 impl Customization {
+    pub const MAX_IMAGE_BYTES: usize = 10 * 1024 * 1024;
+    pub const MAX_ENCODED_IMAGE_BYTES: usize = Self::MAX_IMAGE_BYTES.div_ceil(3) * 4;
+
     fn edit(&mut self, root: &Path, raw: &str, current: &Settings) -> Result<String, Error> {
         let next = &mut self.appearance;
         next.validate().map_err(invalid)?;
@@ -182,6 +189,7 @@ impl Store {
         }
         let before = source(&path)?;
         let raw = before.as_deref().unwrap_or_default();
+        let copies = change.uploads.copy_into(root, &mut change.appearance)?;
         let edited = change.edit(root, raw, &current.settings)?;
         if edited == raw {
             return Ok(current);
@@ -206,6 +214,7 @@ impl Store {
         } else {
             pending.persist_noclobber(&path).map_err(|e| e.error)?;
         }
+        copies.commit();
         self.read()
     }
 }

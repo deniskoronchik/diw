@@ -110,8 +110,11 @@ blocking_priorities = ["P0", "P1"]
 | `appearance.banner` | Centered background behind the live heading, percentage and progress bar. Start with 2400 × 400 px (6:1). The edges crop to fill the available space. |
 | `appearance.mascot` | Independent image to the right of the heading. Hidden at widths up to 760 px. |
 
-Place images in the project before entering their paths. The editor shows
-the banner's actual dimensions. Use SVG, PNG, JPEG, WebP, GIF or ICO.
+Use **Browse** to choose an image from your computer. The browser previews
+it locally and shows the banner's actual dimensions. **Save** copies selected
+files into `.diw/artwork/` with unique names. Use SVG, PNG, JPEG, WebP, GIF
+or ICO up to 10 MiB each. You can also enter a relative path to reuse an
+existing project file without making a copy.
 The server serves the configured images at `/artwork/logo`, `/artwork/favicon`,
 `/artwork/banner` and `/artwork/mascot`. The preview also reads unsaved image
 paths inside the project via `POST /api/appearance/preview`.

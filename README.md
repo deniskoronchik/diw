@@ -119,13 +119,15 @@ or install it with `cargo install --locked --path . --no-default-features`.
 ## Customize your project
 
 Select **Customize** next to Refresh to preview your project name, title,
-subtitle, accent color and artwork. **Save** updates `diw.toml` for a single
+subtitle, accent color and artwork. Choose images with **Browse**. **Save**
+copies them into `.diw/artwork/` and records their relative paths in
+`diw.toml` for a single
 [Markdown roadmap](docs/format.md) or `.diw/config.toml` for a directory
 project. Run `diw customize` for the [offline guide](docs/customize.md).
 
-To try the look above, copy [the artwork folder](examples/artwork) into
-your project root. Use `artwork/logo.svg` for both icons, `artwork/banner.svg`
-for the banner and `artwork/plane.svg` for the mascot. Set the accent to
+To try the look above, choose files from [the example artwork](examples/artwork).
+Use `logo.svg` for both icons, `banner.svg` for the banner and
+`plane.svg` for the mascot. Set the accent to
 `#0b9584`. For your own banner, start with **2400 × 400 px** and keep the
 subject centered so it stays visible on narrow screens.
 

@@ -119,6 +119,16 @@
   border-radius: 5px;
   object-fit: cover;
 }
+.image-path input {
+  flex: 1;
+  margin: 0;
+  text-overflow: ellipsis;
+}
+.image-path button {
+  min-height: 36px;
+  padding: 6px 10px;
+  flex: none;
+}
 .accent-picker input {
   margin: 0;
 }
@@ -150,6 +160,17 @@
   .customize fieldset {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+  }
+  .image-path {
+    gap: 4px;
+  }
+  .image-path input,
+  .image-path button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .image-path button {
+    min-width: 28px;
   }
   .customize-body,
   .customize-title,

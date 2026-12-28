@@ -28,9 +28,14 @@ accent = "#0b9584"
 
 ## Artwork
 
-Put images inside the project first. Enter paths relative to the project
-root, including the `.diw/` part for files there. With `--config`, the root
-is the folder containing that file. Use SVG, PNG, JPEG, WebP, GIF or ICO.
+Choose **Browse** next to any image to pick a file from your computer.
+The browser previews it locally. **Save** copies each selected file into
+`.diw/artwork/` with a unique name and records the relative path in the
+settings file. Use SVG, PNG, JPEG, WebP, GIF or ICO up to 10 MiB each.
+
+To reuse a file already in the project without copying it, enter its path
+relative to the project root. With `--config`, the root is the folder
+containing that file.
 
 - Banner — recommended 2400 × 400 px (6:1). The image fills the heading
   area and crops from the center. Keep the subject near the center and
@@ -40,5 +45,6 @@ is the folder containing that file. Use SVG, PNG, JPEG, WebP, GIF or ICO.
 - Mascot — transparent PNG or SVG, about 512 × 512 px. It appears on the
   right and hides on screens 760 px wide or narrower.
 
-These are suggested sizes. Clear an image path to stop using it. Saving
-changes the settings file only and leaves the image files in place.
+These are suggested sizes. Select × beside an image to stop using it.
+Replacing or removing an image leaves the previous file in place.
+When sharing your project, include the referenced files with the settings.

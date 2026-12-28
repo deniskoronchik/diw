@@ -5,7 +5,9 @@ The dashboard listens on IPv4 loopback and checks the request host and browser
 origin. Local programs can still call the API and change the selected roadmap.
 Keep the port private and stop the process when you finish.
 The customization preview can read supported image paths inside the
-selected project. Saving appearance changes updates its configuration file.
+selected project. Files selected with **Browse** stay in the browser until
+you save. Saving updates the configuration and writes copies of selected
+images to `.diw/artwork/`. Check their contents and metadata before sharing.
 
 ## Reporting a vulnerability
 

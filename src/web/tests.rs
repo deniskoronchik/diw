@@ -1,6 +1,7 @@
 use super::*;
 use crate::config::Selection;
 use axum::body::{to_bytes, Body};
+use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
 use std::{fs, path::PathBuf};
 use tempfile::TempDir;
@@ -212,6 +213,71 @@ async fn artwork_preview_and_validation_never_write_files() {
 }
 
 #[tokio::test]
+async fn artwork_copies_are_conditional_and_never_replace_existing_files() {
+    let f = Fixture::new(SOURCE);
+    let root = f._dir.path();
+    let folder = root.join(".diw/artwork");
+    let image = include_bytes!("../../examples/artwork/banner.svg");
+    let mut change = json!({
+        "version": f.read().await["version"],
+        "name": "Demo",
+        "appearance": {},
+        "uploads": {"banner": STANDARD.encode(image)}
+    });
+    assert_eq!(f.customize(change.clone()).await, StatusCode::OK);
+    let first = f.read().await;
+    let path = first["appearance"]["banner"].as_str().unwrap();
+    assert!(path.starts_with(".diw/artwork/banner-") && path.ends_with(".svg"));
+    assert_eq!(fs::read(root.join(path)).unwrap(), image);
+    assert!(!crate::storage::has_directory(root).unwrap());
+    assert_eq!(f.customize(change.clone()).await, StatusCode::CONFLICT);
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+
+    change["version"] = first["version"].clone();
+    change["uploads"]["banner"] = json!(STANDARD.encode("<svg/>"));
+    assert_eq!(f.customize(change).await, StatusCode::OK);
+    let second = f.read().await;
+    let replacement = second["appearance"]["banner"].as_str().unwrap();
+    assert_ne!(replacement, path);
+    assert_eq!(fs::read(root.join(replacement)).unwrap(), b"<svg/>");
+    assert_eq!(fs::read(root.join(path)).unwrap(), image);
+    assert_eq!(fs::read_to_string(&f.file).unwrap(), SOURCE);
+}
+
+#[tokio::test]
+async fn rejected_artwork_batch_leaves_no_new_files() {
+    let f = Fixture::new(SOURCE);
+    let root = f._dir.path();
+    let folder = root.join(".diw/artwork");
+    fs::create_dir_all(&folder).unwrap();
+    let before = f.read().await;
+    let mut change = json!({
+        "version": before["version"],
+        "name": "Demo",
+        "appearance": {},
+        "uploads": {"logo": STANDARD.encode("<svg/>")}
+    });
+    for bad in [
+        "!".into(),
+        STANDARD.encode("<html/>"),
+        STANDARD.encode("<svg>"),
+    ] {
+        change["uploads"]["mascot"] = json!(bad);
+        assert_eq!(
+            f.customize(change.clone()).await,
+            StatusCode::UNPROCESSABLE_ENTITY
+        );
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
+    }
+    change["uploads"]["mascot"] = Value::Null;
+    change["appearance"]["banner"] = json!("../outside.svg");
+    assert_eq!(f.customize(change).await, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
+    assert!(!root.join("diw.toml").exists());
+    assert_eq!(f.read().await, before);
+}
+
+#[tokio::test]
 async fn directory_customization_preserves_metadata_and_obeys_the_writer_lock() {
     let mut f = Fixture::new(SOURCE);
     let root = f._dir.path();
@@ -235,12 +301,16 @@ async fn directory_customization_preserves_metadata_and_obeys_the_writer_lock() 
     );
     let before = f.read().await;
     let mut change = json!({"version":before["version"],"name":"New","appearance":{"title":"Release","subtitle":"Demo","accent":"#00aa33"}});
+    change["uploads"] = json!({"logo": STANDARD.encode("<svg/>")});
     fs::write(dir.join(".write.lock"), "").unwrap();
     assert_eq!(f.customize(change.clone()).await, StatusCode::CONFLICT);
+    assert!(!dir.join("artwork").exists());
     fs::remove_file(dir.join(".write.lock")).unwrap();
     assert_eq!(f.customize(change.clone()).await, StatusCode::OK);
     let after = f.read().await;
     assert_eq!(after["appearance"]["accent"], "#00aa33");
+    let logo = after["appearance"]["logo"].as_str().unwrap();
+    assert_eq!(fs::read(root.join(logo)).unwrap(), b"<svg/>");
     assert_eq!(after["project"]["name"], "New");
     assert_eq!(fs::read(dir.join("metadata.toml")).unwrap(), metadata);
     assert!(!root.join("diw.toml").exists());
@@ -251,6 +321,7 @@ async fn directory_customization_preserves_metadata_and_obeys_the_writer_lock() 
     change["version"] = after["version"].clone();
     fs::write(dir.join("metadata.toml"), "schema_version = 999").unwrap();
     assert_eq!(f.customize(change).await, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(fs::read_dir(dir.join("artwork")).unwrap().count(), 1);
     assert_eq!(fs::read_to_string(&config).unwrap(), edited);
 }
 

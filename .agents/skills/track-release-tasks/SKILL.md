@@ -12,7 +12,8 @@ without reading the project. Task commands work while the dashboard is
 offline. When asked to show the dashboard, run `diw serve` and share the
 URL it prints. The port can change if 8787 is busy.
 For dashboard customization, run `diw customize` for artwork sizes and
-configuration examples. A settings save can change the project revision.
+configuration examples. Saving files selected with **Browse** copies them
+to `.diw/artwork/`. A settings save can change the project revision.
 Read the current version before the next task edit.
 
 ## Directory projects

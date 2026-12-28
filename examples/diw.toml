@@ -5,6 +5,7 @@ roadmap = "ROADMAP.md"
 
 [appearance]
 # Preview changes with Customize in the dashboard. Run diw customize for details.
+# Browse for images and save to copy them into .diw/artwork/.
 title = "Release tracker"
 subtitle = ""
 accent = "#5846c6"

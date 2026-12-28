@@ -13,7 +13,9 @@ dashboard = []
 
 [dependencies]
 axum = "0.8"
+base64 = "0.22"
 clap = { version = "4.6", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+roxmltree = "0.20"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
