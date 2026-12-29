@@ -11,6 +11,11 @@ For projects using the standalone executable, run `diw agent` to read
 the bundled planning instructions. Keep the project's existing selectors
 and check for matching tasks before creating new ones.
 
+Keep the roadmap separate from [project documentation](../../../docs/documentation.md).
+The optional `docs` key under `[project]` in `diw.toml` or `.diw/config.toml`
+selects a project-relative Markdown folder. Preserve this setting when
+editing configuration. Run `diw serve` as usual and open **Docs**.
+
 ## Directory projects
 
 Run `cargo tracker check --json` after imports, manual edits or merges.

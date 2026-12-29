@@ -15,6 +15,7 @@ After saving the file, select Refresh in the dashboard.
 ```toml
 [project]
 name = "Notebook"
+# docs = "docs"
 
 [appearance]
 title = "Export roadmap"
@@ -25,6 +26,18 @@ accent = "#0b9584"
 # banner = ".diw/banner.webp"
 # mascot = ".diw/mascot.png"
 ```
+
+## Documentation
+
+Set `docs = "docs"` under `[project]` in the settings file to enable **Docs**.
+Choose an existing subfolder relative to the project root, such as
+`"guides/manual"`. For directory projects this is relative to the folder
+containing `.diw/`. Omit the key to hide Docs.
+
+Run `diw serve` as usual or select **Refresh** on the board if it is already
+running. Open **Docs** to browse Markdown, follow links and jump to headings.
+Select **Edit** to change the source, **Preview** to check it and **Save**
+to update the file. **Board** returns to the task list.
 
 ## Artwork
 

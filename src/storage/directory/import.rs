@@ -112,6 +112,7 @@ fn convert(root: &Path, plan: &Plan, preamble: String) -> Result<Files, Error> {
 
 fn compare(before: &Plan, after: &Plan) -> Result<(), Error> {
     if before.phases.len() != after.phases.len()
+        || before.settings.project.docs != after.settings.project.docs
         || before.settings.appearance != after.settings.appearance
         || before.settings.release.blocking_priorities != after.settings.release.blocking_priorities
     {

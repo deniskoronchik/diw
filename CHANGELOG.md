@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Set `project.docs` in TOML to browse, preview and edit Markdown from
+  the dashboard. Follow links, jump to headings and view images in **Docs**.
 - Preview and save dashboard settings with **Customize**. Choose images
   with **Browse** to copy them into the project on save. Run `diw customize`
   for offline instructions and recommended artwork sizes.

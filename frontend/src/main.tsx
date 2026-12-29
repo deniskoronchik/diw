@@ -5,8 +5,10 @@ import { TaskDialog } from './TaskDialog';
 import { DirectoryDialog } from './DirectoryDialog';
 import { DashboardHero } from './DashboardHero';
 import { CustomizeDialog } from './CustomizeDialog';
+import { Documentation, useDocRoute } from './Documentation';
 import './style.css';
 import './customize.css';
+import './documentation.css';
 
 const filters = { ...statuses, available: 'Ready to start', blockers: 'Release blockers' };
 
@@ -24,6 +26,8 @@ function Tracker() {
   const [customizing, setCustomizing] = useState(false);
   const [editing, setEditing] = useState<Task>();
   const [message, setMessage] = useState('');
+  const route = useDocRoute();
+  const docs = plan?.project.docs && route.hash.startsWith('#docs/');
 
   async function refresh() {
     setLoading(true);
@@ -108,28 +112,42 @@ function Tracker() {
             </span>
           </div>
           <div className="dashboard-actions">
-            <button disabled={!plan || loading} onClick={() => setCustomizing(true)}>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-                <path d="M10 2h4l.6 2.5 2.2 1.3 2.5-.7 2 3.5-1.8 1.8v3.2l1.8 1.8-2 3.5-2.5-.7-2.2 1.3L14 22h-4l-.6-2.5-2.2-1.3-2.5.7-2-3.5 1.8-1.8v-3.2L2.7 8.6l2-3.5 2.5.7 2.2-1.3z" />
-                <circle cx="12" cy="12" r="3.3" />
-              </svg>
-              Customize
-            </button>
-            <button aria-label="Refresh" disabled={loading || !!editing || creating} onClick={refresh}>
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.5 6" />
-              </svg>
-              <span>{loading ? 'Loading…' : 'Refresh'}</span>
-            </button>
+            {plan?.project.docs && (
+              <button onClick={() => { location.hash = docs ? '' : '#docs/'; }}>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                  {docs ? <path d="M3 4h18v16H3zM9 4v16M15 4v16" />
+                    : <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />}
+                </svg>
+                {docs ? 'Board' : 'Docs'}
+              </button>
+            )}
+            {!docs && (
+              <>
+                <button disabled={!plan || loading} onClick={() => setCustomizing(true)}>
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                    <path d="M10 2h4l.6 2.5 2.2 1.3 2.5-.7 2 3.5-1.8 1.8v3.2l1.8 1.8-2 3.5-2.5-.7-2.2 1.3L14 22h-4l-.6-2.5-2.2-1.3-2.5.7-2-3.5 1.8-1.8v-3.2L2.7 8.6l2-3.5 2.5.7 2.2-1.3z" />
+                    <circle cx="12" cy="12" r="3.3" />
+                  </svg>
+                  Customize
+                </button>
+                <button aria-label="Refresh" disabled={loading || !!editing || creating} onClick={refresh}>
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.5 6" />
+                  </svg>
+                  <span>{loading ? 'Loading…' : 'Refresh'}</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -139,7 +157,8 @@ function Tracker() {
             {error}
           </p>
         )}
-        {plan && s && (
+        {docs && <Documentation {...route} />}
+        {!docs && plan && s && (
           <>
             <section className="summary">
               <DashboardHero plan={plan} appearance={plan.appearance}

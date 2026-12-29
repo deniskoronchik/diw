@@ -3,8 +3,10 @@ pub use appearance::Customization;
 mod check;
 pub use check::{check, Report};
 mod directory;
+mod docs;
 pub use directory::{import, initialize, recover};
 pub use directory::{Action, Change, Fields};
+pub use docs::{Document, DocumentEdit};
 mod legacy;
 use crate::{
     config::Selection,
@@ -74,8 +76,9 @@ impl Store {
         Ok(())
     }
     pub fn settings(&self) -> Result<crate::config::Settings, Error> {
+        self.verify_selection()?;
         if self.directory {
-            Ok(self.read()?.settings)
+            directory::settings(self.selection.root())
         } else {
             Ok(self.selection.load()?)
         }

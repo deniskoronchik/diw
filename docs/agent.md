@@ -13,6 +13,12 @@ For dashboard styling, run `diw customize` to see the settings and image
 sizes. Saving images selected with **Browse** copies them to `.diw/artwork/`.
 Re-read the project version after a settings change.
 
+For project documentation, read `project.docs` from the active `diw.toml`
+or `.diw/config.toml`. When asked to enable it, set `docs = "docs"` under
+`[project]` using the requested project-relative subfolder. Run `diw serve`
+as usual and open **Docs** to browse, preview and edit Markdown. Keep task
+updates in the roadmap. Document saves check each file's own revision.
+
 ## Find the task
 
 1. Run `diw summary --json`. Use the requested ID when given. Otherwise,

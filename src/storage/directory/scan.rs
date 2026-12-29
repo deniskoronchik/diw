@@ -43,6 +43,17 @@ fn metadata(dir: &Path, publishing: bool) -> Result<String, Issue> {
     Ok(raw)
 }
 
+// Serving a document or image only needs the schema gate and project settings.
+pub(crate) fn settings(root: &Path) -> Result<crate::config::Settings, Error> {
+    let dir = root.join(".diw");
+    let invalid = |e: Issue| Error::Invalid(e.to_string());
+    metadata(&dir, false).map_err(invalid)?;
+    let raw = text(&dir, "config.toml")
+        .map_err(invalid)?
+        .unwrap_or_default();
+    parse::settings(root, &raw).map_err(invalid)
+}
+
 fn collection(
     dir: &Path,
     name: &str,

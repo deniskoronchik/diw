@@ -15,6 +15,8 @@ pub struct Settings {
 pub struct Project {
     pub name: String,
     pub roadmap: PathBuf,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub docs: Option<PathBuf>,
 }
 
 #[derive(Clone, Default, Deserialize, Serialize, PartialEq)]
@@ -43,16 +45,22 @@ impl Appearance {
         if !file.starts_with(&root) || !file.is_file() {
             return None;
         }
-        let mime = match file.extension()?.to_str()?.to_ascii_lowercase().as_str() {
-            "svg" => "image/svg+xml",
-            "png" => "image/png",
-            "jpg" | "jpeg" => "image/jpeg",
-            "webp" => "image/webp",
-            "gif" => "image/gif",
-            "ico" => "image/x-icon",
-            _ => return None,
-        };
+        let mime = Self::image_type(&file)?;
         Some((file, mime))
+    }
+
+    pub fn image_type(file: &Path) -> Option<&'static str> {
+        Some(
+            match file.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+                "svg" => "image/svg+xml",
+                "png" => "image/png",
+                "jpg" | "jpeg" => "image/jpeg",
+                "webp" => "image/webp",
+                "gif" => "image/gif",
+                "ico" => "image/x-icon",
+                _ => return None,
+            },
+        )
     }
 
     fn relative(path: &Path) -> bool {

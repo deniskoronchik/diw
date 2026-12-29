@@ -60,6 +60,7 @@ migration fields and version checks.
 [project]
 name = "Notebook"
 prefix = "NOTE"
+# docs = "docs"
 
 [estimation]
 enabled = true
@@ -83,6 +84,11 @@ name = "Documentation"
 These are shared settings for directory projects. The prefix guides new task
 IDs. Changing it never renames existing tasks. Estimates use the configured
 unit and do not affect queue order.
+
+Set `project.docs` to an existing subfolder of the project root to enable
+[documentation](documentation.md) in the dashboard. For example, `"docs"`
+selects the folder alongside `.diw/`. Documentation files have independent
+edit revisions and do not participate in the task revision.
 
 The dashboard's **Customize** editor updates `project.name` and
 [`[appearance]` settings](customize.md) in this file. Image paths are

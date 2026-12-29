@@ -10,9 +10,9 @@ mod links;
 mod parse;
 mod scan;
 use super::check::Issue;
-pub(super) use scan::check;
 pub use scan::load;
 use scan::load_installed;
+pub(super) use scan::{check, settings};
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -26,7 +26,7 @@ use std::{collections::BTreeMap, io, path::Path};
 pub type Files = BTreeMap<String, String>;
 pub const COLLECTIONS: [&str; 3] = ["tasks", "groups", "releases"];
 
-fn linked(meta: &std::fs::Metadata) -> bool {
+pub(super) fn linked(meta: &std::fs::Metadata) -> bool {
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;

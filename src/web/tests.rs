@@ -87,6 +87,14 @@ fn test_router(file: &std::path::Path) -> Router {
 }
 
 impl Fixture {
+    async fn get(&self, uri: &str) -> Response {
+        let request = Request::get(uri)
+            .header(header::HOST, HOST)
+            .body(Body::empty())
+            .unwrap();
+        self.app.clone().oneshot(request).await.unwrap()
+    }
+
     fn new(source: &str) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("plan.md");
@@ -100,11 +108,11 @@ impl Fixture {
     }
 
     async fn read(&self) -> Value {
-        let request = Request::get("/api/plan")
-            .header(header::HOST, HOST)
-            .body(Body::empty())
-            .unwrap();
-        let response = self.app.clone().oneshot(request).await.unwrap();
+        self.json("/api/plan").await
+    }
+
+    async fn json(&self, uri: &str) -> Value {
+        let response = self.get(uri).await;
         assert_eq!(response.status(), StatusCode::OK);
         serde_json::from_slice(&to_bytes(response.into_body(), 10000).await.unwrap()).unwrap()
     }
@@ -139,11 +147,129 @@ impl Fixture {
 }
 
 #[tokio::test]
+async fn documentation_is_opt_in_and_saves_only_the_selected_revision() {
+    let f = Fixture::new(SOURCE);
+    let root = f._dir.path();
+    let path = root.join("manual/intro/Getting started.MD");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(&path, "# Title\r\nOriginal\r\n").unwrap();
+    fs::write(root.join("manual/.hidden.md"), "private").unwrap();
+    fs::write(root.join("manual/cover.svg"), "<svg/>").unwrap();
+    fs::write(root.join("manual/secret.txt"), "private").unwrap();
+    assert!(f.get("/api/docs").await.status().is_client_error());
+    fs::write(root.join("diw.toml"), "[project]\ndocs = './manual'").unwrap();
+    let plan = f.read().await;
+    assert_eq!(plan["project"]["docs"], "./manual");
+    assert_eq!(
+        f.json("/api/docs").await,
+        json!(["intro/Getting started.MD"])
+    );
+    let image = f.get("/api/docs/image?path=cover.svg").await;
+    assert_eq!(image.headers()[header::CONTENT_TYPE], "image/svg+xml");
+    assert!(image.headers()[header::CONTENT_SECURITY_POLICY]
+        .to_str()
+        .unwrap()
+        .contains("sandbox"));
+    let uri = "/api/docs/file?path=intro%2FGetting%20started.MD";
+    let page = f.json(uri).await;
+    assert_eq!(page["content"], "# Title\r\nOriginal\r\n");
+    let edit = json!({"version":page["version"],"content":"# Title\nNew\n"});
+    let lock = path.with_file_name(".Getting started.MD.lock");
+    fs::write(&lock, "busy").unwrap();
+    assert_eq!(
+        f.request(Request::patch(uri), edit.clone()).await,
+        StatusCode::CONFLICT
+    );
+    fs::remove_file(lock).unwrap();
+    assert_eq!(
+        f.request(Request::patch(uri), edit.clone()).await,
+        StatusCode::OK
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), "# Title\r\nNew\r\n");
+    assert_eq!(
+        f.request(Request::patch(uri), edit).await,
+        StatusCode::CONFLICT
+    );
+    assert_eq!(f.read().await["version"], plan["version"]);
+    assert_eq!(fs::read_to_string(&f.file).unwrap(), SOURCE);
+}
+
+#[tokio::test]
+async fn documentation_rejects_escape_paths_and_protects_the_selected_roadmap() {
+    let f = Fixture::new(SOURCE);
+    let root = f._dir.path();
+    let config = root.join("diw.toml");
+    fs::create_dir(root.join("docs")).unwrap();
+    fs::write(root.join("docs/private.txt"), "private").unwrap();
+    fs::write(root.join("docs/.hidden.md"), "private").unwrap();
+    fs::write(root.join("docs/plan.md"), SOURCE).unwrap();
+    fs::write(root.join("outside.png"), "private").unwrap();
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(root, root.join("docs/link")).unwrap();
+        std::os::unix::fs::symlink(root.join("plan.md"), root.join("docs/linked.md")).unwrap();
+    }
+    for folder in ["..", ".", ".diw", "docs/.."] {
+        fs::write(&config, format!("[project]\ndocs = '{folder}'")).unwrap();
+        assert!(f.get("/api/docs").await.status().is_client_error());
+    }
+    fs::write(&config, "[project]\ndocs = 'docs'").unwrap();
+    let f = Fixture {
+        app: router(
+            Store::new(Selection {
+                config,
+                plan: Some(root.join("docs/plan.md")),
+                explicit: false,
+            }),
+            HOST.into(),
+        ),
+        ..f
+    };
+    assert_eq!(f.json("/api/docs").await, json!([]));
+    for name in [
+        "plan.md",
+        "%2e%2e%2fplan.md",
+        "..%5Cplan.md",
+        "link/plan.md",
+        "linked.md",
+        "private.txt/plan.md",
+        ".hidden.md",
+        "private.txt",
+    ] {
+        let uri = format!("/api/docs/file?path={name}");
+        assert_eq!(
+            f.get(&uri).await.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "GET {uri}"
+        );
+        let edit = json!({"version":"stale","content":"replacement"});
+        assert_eq!(
+            f.request(Request::patch(&uri), edit).await,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "PATCH {uri}"
+        );
+    }
+    for name in [
+        "../outside.png",
+        "private.txt",
+        "plan.md",
+        "link/outside.png",
+    ] {
+        assert_eq!(
+            f.get(&format!("/api/docs/image?path={name}"))
+                .await
+                .status(),
+            StatusCode::NOT_FOUND
+        );
+    }
+}
+
+#[tokio::test]
 async fn appearance_edits_are_conditional_and_preserve_unrelated_settings() {
     let f = Fixture::new(SOURCE);
     let root = f._dir.path();
     let path = root.join("diw.toml");
-    let original = "# Keep\r\n[project]\r\nname='Old' # project\r\n[appearance]\r\ntitle = 'Before' # heading\r\n[release]\r\nblocking_priorities=['P1']";
+    let original = "# Keep\r\n[project]\r\nname='Old' # project\r\ndocs='manual'\r\n[appearance]\r\ntitle = 'Before' # heading\r\n[release]\r\nblocking_priorities=['P1']";
     fs::write(&path, original).unwrap();
     let before = f.read().await;
     let change = json!({"version":before["version"],"name":"New","appearance":{"title":"After"}});
@@ -285,7 +411,9 @@ async fn directory_customization_preserves_metadata_and_obeys_the_writer_lock() 
     let dir = root.join(".diw");
     let config = dir.join("config.toml");
     let metadata = fs::read(dir.join("metadata.toml")).unwrap();
-    let original = "[project]\nprefix = 'WEB'\n[future]\nkey = 42 # keep\n";
+    let original = "[project]\nprefix = 'WEB'\ndocs = 'manual'\n[future]\nkey = 42 # keep\n";
+    fs::create_dir(root.join("manual")).unwrap();
+    fs::write(root.join("manual/intro.md"), "Hello").unwrap();
     fs::write(&config, original).unwrap();
     f.app = router(
         Store::select(
@@ -316,10 +444,16 @@ async fn directory_customization_preserves_metadata_and_obeys_the_writer_lock() 
     assert!(!root.join("diw.toml").exists());
     let edited = fs::read_to_string(&config).unwrap();
     assert!(edited.contains("prefix = 'WEB'"));
+    assert_eq!(after["project"]["docs"], "manual");
+    assert_eq!(f.json("/api/docs").await, json!(["intro.md"]));
     assert!(edited.contains("[future]\nkey = 42 # keep\n"));
     assert_eq!(f.customize(change.clone()).await, StatusCode::CONFLICT);
     change["version"] = after["version"].clone();
     fs::write(dir.join("metadata.toml"), "schema_version = 999").unwrap();
+    assert_eq!(
+        f.get("/api/docs").await.status(),
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
     assert_eq!(f.customize(change).await, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(fs::read_dir(dir.join("artwork")).unwrap().count(), 1);
     assert_eq!(fs::read_to_string(&config).unwrap(), edited);

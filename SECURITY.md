@@ -9,6 +9,11 @@ selected project. Files selected with **Browse** stay in the browser until
 you save. Saving updates the configuration and writes copies of selected
 images to `.diw/artwork/`. Check their contents and metadata before sharing.
 
+Setting `project.docs` lets the local API list, read and edit Markdown in
+that folder and serve supported images. Choose a dedicated documentation
+folder. The viewer escapes raw HTML. Opening a page or a preview with
+remote images sends requests to their hosts.
+
 ## Reporting a vulnerability
 
 Please report suspected vulnerabilities privately. On GitHub, use **Security →

@@ -1,10 +1,10 @@
 use crate::{
     config::Appearance,
     plan::{Plan, Update},
-    storage::{Change, Customization, Error, Store},
+    storage::{Change, Customization, Document, DocumentEdit, Error, Store},
 };
 use axum::{
-    extract::{DefaultBodyLimit, Path, Request, State},
+    extract::{DefaultBodyLimit, Path, Query, Request, State},
     http::{header, StatusCode},
     middleware::{self, Next},
     response::{IntoResponse, Response},
@@ -57,6 +57,9 @@ pub fn router(store: Store, host: String) -> Router {
             }),
         );
     app.route("/api/plan", get(read))
+        .route("/api/docs", get(documents))
+        .route("/api/docs/file", get(document).patch(edit_document))
+        .route("/api/docs/image", get(document_image))
         .route("/api/tasks/{id}", patch(update))
         .route(
             "/api/appearance",
@@ -71,6 +74,44 @@ pub fn router(store: Store, host: String) -> Router {
         .route("/artwork/{kind}", get(artwork))
         .layer(middleware::from_fn_with_state(host, local_only))
         .with_state(Arc::new(store))
+}
+
+#[derive(serde::Deserialize)]
+struct DocumentPath {
+    path: String,
+}
+
+async fn documents(State(store): State<Arc<Store>>) -> Result<Json<Vec<String>>, Error> {
+    run(move || store.documents()).await
+}
+
+async fn document(
+    State(store): State<Arc<Store>>,
+    Query(file): Query<DocumentPath>,
+) -> Result<Json<Document>, Error> {
+    run(move || store.document(&file.path)).await
+}
+
+async fn edit_document(
+    State(store): State<Arc<Store>>,
+    Query(file): Query<DocumentPath>,
+    Json(edit): Json<DocumentEdit>,
+) -> Response {
+    match run(move || store.edit_document(&file.path, edit)).await {
+        Err(Error::Conflict) => (
+            StatusCode::CONFLICT,
+            "The document changed or is being saved. Copy your draft and reload before retrying.",
+        )
+            .into_response(),
+        result => result.into_response(),
+    }
+}
+
+async fn document_image(
+    State(store): State<Arc<Store>>,
+    Query(file): Query<DocumentPath>,
+) -> Response {
+    image_response(move || store.document_image(&file.path)).await
 }
 
 async fn appearance_info(State(store): State<Arc<Store>>) -> Json<serde_json::Value> {
@@ -176,9 +217,9 @@ async fn update(
     .await
 }
 
-async fn run(
-    action: impl FnOnce() -> Result<Plan, Error> + Send + 'static,
-) -> Result<Json<Plan>, Error> {
+async fn run<T: Send + 'static>(
+    action: impl FnOnce() -> Result<T, Error> + Send + 'static,
+) -> Result<Json<T>, Error> {
     tokio::task::spawn_blocking(action)
         .await
         .map_err(|err| Error::Io(std::io::Error::other(err)))?

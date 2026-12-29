@@ -70,6 +70,14 @@ fn bare_invocation_prints_help_without_a_project() {
 fn customization_help_and_init_point_to_the_right_settings() {
     let tmp = tempdir().unwrap();
     let root = tmp.path();
+    for args in [
+        &["help"][..],
+        &["help", "serve"],
+        &["agent"],
+        &["customize"],
+    ] {
+        assert!(ok(root, args).contains("docs = \"docs\""));
+    }
     assert_eq!(
         ok(root, &["customize"]),
         include_str!("../docs/customize.md")
@@ -416,15 +424,17 @@ fn import_preview_and_publication_keep_legacy_source() {
     fs::write(root.join("ROADMAP.md"), src).unwrap();
     fs::write(
         root.join("diw.toml"),
-        "[release]\nexclude_phases=['Backlog']",
+        "[project]\ndocs='guides'\n[release]\nexclude_phases=['Backlog']",
     )
     .unwrap();
     let old = get(root, &["summary"]);
+    assert_eq!(old["project"]["docs"], "guides");
     let report = get(root, &["import", "ROADMAP.md", "--dry-run"]);
     assert_eq!(report["releaseSummary"], old["summary"]);
     assert_eq!(report["blocked"][0], "DOC-002");
     assert!(!root.join(".diw").exists());
     let saved = get(root, &["import", "ROADMAP.md"]);
+    assert_eq!(get(root, &["summary"])["project"]["docs"], "guides");
     let backup = Path::new(saved["backup"].as_str().unwrap());
     assert_eq!(fs::read_to_string(backup.join("ROADMAP.md")).unwrap(), src);
     let list = get(root, &["list", "--release", "imported"]);

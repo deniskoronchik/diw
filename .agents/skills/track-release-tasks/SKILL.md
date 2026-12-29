@@ -16,6 +16,12 @@ configuration examples. Saving files selected with **Browse** copies them
 to `.diw/artwork/`. A settings save can change the project revision.
 Read the current version before the next task edit.
 
+For documentation, check `project.docs` in the active `diw.toml` or
+`.diw/config.toml`. Set `docs = "docs"` under `[project]` when asked to
+enable that project-relative folder. Start the dashboard with `diw serve`
+as usual. **Docs** supports navigation, Markdown previews and file edits.
+Document revisions are independent of task updates.
+
 ## Directory projects
 
 Run `cargo tracker check --json` after imports, manual edits or merges.
