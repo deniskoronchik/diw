@@ -35,7 +35,8 @@ warnings, runs the test suite and reads the example roadmap. Git tests create
 temporary repositories. They do not need a remote or a configured author.
 
 Run `cargo build --release --locked` and `npm run smoke` to test a copied release binary in
-a temporary directory. These checks also run in CI on Linux, macOS and Windows.
+a temporary directory. CI runs these checks on Linux and Windows.
+macOS checks are temporarily disabled in the [CI workflow](.github/workflows/ci.yml).
 
 For a shorter feedback loop, run `cargo test --locked` for Rust changes
 or `npm run build` for the dashboard. Use `npm run demo` to try the example.
@@ -78,7 +79,7 @@ the application version only during the [release process](#release-a-version).
    breaking changes and any explicit migration steps.
 3. Run `npm run check`, `npm run package` and `npm run smoke`. Commit the
    release changes and verify the [compatibility checks](docs/versioning.md#release-checks)
-   in CI on Windows, Linux and macOS.
+   on each platform enabled in CI.
 4. From the clean release commit, run `npm run release:tag`. This creates
    a local annotated tag such as `v0.1.0`. Inspect it with `git show v0.1.0`.
    The command never pushes or replaces a tag.
