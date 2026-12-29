@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Identify priorities by color across the task editor, list and graph.
+  The priority menu also shows the urgency of each level in supported browsers.
 - Explore dependencies across groups and phases in the dashboard's
   [Graph view](docs/graph.md). Switch between compact cards and an overview,
   isolate a chain, collapse lanes or open a task for editing. Directory

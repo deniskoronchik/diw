@@ -12,6 +12,11 @@
   --purple: #5846c6;
   --control: color-mix(in srgb, var(--accent, #8b70ff) 40%, black);
   --muted: #65697e;
+  --status-neutral: #525a72;
+  --status-done: #087354;
+  --status-blocked: #b3293a;
+  --status-active: #125abd;
+  --status-review: #9c5211;
 }
 button,
 input,
@@ -237,6 +242,8 @@ progress::-moz-progress-bar {
 .in_progress,
 .blocked,
 .done,
+.review,
+.cancelled,
 .available,
 .blockers {
   display: inline-flex;
@@ -257,13 +264,16 @@ progress::-moz-progress-bar {
 .done {
   --dot: #22a87c;
 }
+.review {
+  --dot: #d89023;
+}
 .available {
   --dot: #3083df;
 }
 .blockers {
   --dot: #e59131;
 }
-:is(.todo, .in_progress, .blocked, .done, .available, .blockers):before {
+:is(.todo, .in_progress, .blocked, .done, .review, .cancelled, .available, .blockers):before {
   content: '';
   width: 8px;
   height: 8px;
@@ -403,16 +413,7 @@ nav progress {
   justify-self: start;
   border-radius: 6px;
   padding: 2px 7px;
-  background: #eceef6;
-  color: #535d7a;
-}
-.P0 {
-  background: #fff0df;
-  color: #a5540e;
-}
-.P1 {
-  background: #eeecff;
-  color: #5a46b2;
+  font-weight: 650;
 }
 .arrow {
   font-size: 22px;

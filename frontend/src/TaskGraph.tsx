@@ -71,7 +71,7 @@ function CardContent({ task, overview }: { task: Task; overview: boolean }) {
       </span>
       {!overview && (
         <span className="graph-meta">
-          <code>{task.id}</code> · {task.priority}
+          <code>{task.id}</code> · <b className={task.priority}>{task.priority}</b>
           <span>{labels[status]}</span>
         </span>
       )}

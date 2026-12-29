@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { fetchPlan, statuses, type Plan, type Task } from './plan';
+import { PrioritySelect } from './PrioritySelect';
 import { TaskDialog } from './TaskDialog';
 import { DirectoryDialog } from './DirectoryDialog';
 import { DashboardHero } from './DashboardHero';
@@ -8,6 +9,7 @@ import { CustomizeDialog } from './CustomizeDialog';
 import { Documentation, useDocRoute } from './Documentation';
 import { TaskGraph, useGraphPreferences } from './TaskGraph';
 import './style.css';
+import './choice-select.css';
 import './customize.css';
 import './documentation.css';
 import './graph.css';
@@ -262,16 +264,12 @@ function Tracker() {
                       </option>
                     ))}
                   </select>
-                  <select
-                    aria-label="Priority"
+                  <PrioritySelect
+                    filter
+                    includeLow={!!dir}
                     value={priority}
                     onChange={(event) => setPriority(event.target.value)}
-                  >
-                    <option value="">All priorities</option>
-                    {(dir ? ['P0', 'P1', 'P2', 'P3'] : ['P0', 'P1', 'P2']).map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </select>
+                  />
                 </div>
                 {dir && (dir.releases.length > 0 || Object.keys(dir.tags).length > 0) && (
                   <div className="directory-filters actions">

@@ -45,7 +45,9 @@ colors and reports how many fall outside the filters in the footer.
 ## Navigate a large plan
 
 - **Cards** shows a status icon and title above the task ID, priority and
-  status. **Overview** uses smaller nodes with IDs and icons. Select a
+  status. Priority codes use the same colors as the list and task editor.
+  P0 is red (critical), P1 orange (high), P2 blue (normal) and P3 slate
+  (low). **Overview** uses smaller nodes with IDs and icons. Select a
   node to see the full title.
 - Drag the background or scroll to pan. Use **−** and **+** to zoom,
   select the percentage to return to 100%, or choose **Fit** to see the
