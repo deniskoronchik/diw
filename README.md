@@ -7,6 +7,8 @@ in the same pull request.
 
 [Features](#features) · [Quick start](#quick-start) · [Example roadmap](examples/ROADMAP.md) · [Configuration](docs/generalization.md) · [CLI](docs/cli.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
+![Notebook dashboard showing release progress and six tasks with their priorities and statuses](docs/dashboard.png)
+
 ## Features
 
 - **Markdown roadmaps.** Keep a [single file](docs/format.md) or use
@@ -19,12 +21,6 @@ in the same pull request.
 - **[Coding agents](#give-your-agent-the-workflow).** Share task instructions and use the CLI’s JSON output.
 - **[Project docs](#open-documentation-on-the-board).** Browse, preview and edit Markdown alongside tasks.
 - **[Dashboard customization](#customize-your-project).** Preview your logo, accent color, banner and mascot.
-
-![Task graph showing dependencies across the Notes API, Sync and Editor groups](docs/dashboard-graph.png)
-
-In this 100-task example, **Auto save** in Editor depends on **Update note**
-in Notes API. [Follow a dependency chain](docs/graph.md#follow-a-dependency-chain)
-in the demo.
 
 ## Quick start
 
@@ -75,9 +71,15 @@ highlight its prerequisites and the tasks that depend on it. Choose
 **Focus chain** to follow those links across groups or phases. Choose
 **Open task** to review and edit the task.
 
+![Task graph showing dependencies across the Notes API, Sync and Editor groups](docs/dashboard-graph.png)
+
+In this 100-task example, **Auto save** in Editor depends on **Update note**
+in Notes API. [Follow a dependency chain](docs/graph.md#follow-a-dependency-chain)
+in the smaller Notebook demo.
+
 Use **Overview** for a large plan. Directory projects also support
 **Hierarchy** for subtasks. See the [task graph guide](docs/graph.md)
-for a walkthrough with the example roadmap.
+for details.
 
 ### Open documentation on the board
 
@@ -161,9 +163,7 @@ or install it with `cargo install --locked --path . --no-default-features`.
 
 ## Customize your project
 
-| Default dashboard | Customized dashboard |
-| --- | --- |
-| ![Notebook with the default purple header and six tasks](docs/dashboard.png) | ![The same tasks with a mountain banner, paper plane and teal accent](docs/dashboard-custom.png) |
+![Notebook dashboard with a mountain banner, paper plane and teal accent](docs/dashboard-custom.png)
 
 Select **Customize** next to Refresh to preview your project name, title,
 subtitle, accent color and artwork. Choose images with **Browse**. **Save**
