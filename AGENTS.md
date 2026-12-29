@@ -80,6 +80,8 @@ Follow the [project language policy](CONTRIBUTING.md#language).
   `## Unreleased` in `CHANGELOG.md`. Revise an existing entry when refining
   the same feature. Keep published entries intact. Change the application
   version only as part of a release.
+- Write and review an English description for every GitHub Release before
+  publishing it. Follow the [release checklist](CONTRIBUTING.md#release-a-version).
 - When a documented workflow changes, update the relevant `SKILL.md` and
   supporting files in `.agents/skills/`. Use
   [Maintain Release Plan](.agents/skills/maintain-release-plan/SKILL.md) for

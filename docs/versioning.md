@@ -51,7 +51,7 @@ Opening an existing project preserves its original metadata.
 
 Each release has a [changelog entry](../CHANGELOG.md) and an annotated
 `v<version>` Git tag. Follow the [release steps](../CONTRIBUTING.md#release-a-version)
-to create the tag and check it in CI.
+to verify the tag in CI and write the required GitHub Release description.
 
 ## Project metadata
 

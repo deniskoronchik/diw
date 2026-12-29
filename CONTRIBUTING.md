@@ -86,6 +86,13 @@ the application version only during the [release process](#release-a-version).
 5. When ready to publish, push that specific tag to the release remote.
    CI checks that the tag matches Cargo and the changelog before building.
    Wait for all platforms to pass before distributing binaries.
+6. Write an English description for every GitHub Release. Summarize the
+   main changes for users and link to that version's changelog entry in
+   the tagged source. Highlight any breaking changes, required migration
+   steps and known limitations.
+7. Explain how to install the release on each supported platform and
+   verify any downloads with the published checksums. Before publishing,
+   check the description against the tag, attached files and CI results.
 
 ## Source guide
 
