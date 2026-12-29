@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     fs,
-    io::Write,
+    io::{ErrorKind, Write},
     path::{Component, Path, PathBuf},
 };
 
@@ -67,8 +67,13 @@ fn descend(root: &Path, relative: &Path) -> Result<PathBuf, Error> {
             return Err(unavailable());
         }
         path.push(name);
-        if !directory::check_path(&path)? {
-            return Err(unavailable());
+        match path.symlink_metadata() {
+            Ok(meta) if directory::linked(&meta) => return Err(unavailable()),
+            Ok(_) => {}
+            Err(e) if matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory) => {
+                return Err(unavailable());
+            }
+            Err(e) => return Err(e.into()),
         }
     }
     let file = path.canonicalize()?;

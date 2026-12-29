@@ -205,7 +205,10 @@ async fn documentation_rejects_escape_paths_and_protects_the_selected_roadmap() 
     fs::write(root.join("docs/plan.md"), SOURCE).unwrap();
     fs::write(root.join("outside.png"), "private").unwrap();
     #[cfg(unix)]
-    std::os::unix::fs::symlink(root, root.join("docs/link")).unwrap();
+    {
+        std::os::unix::fs::symlink(root, root.join("docs/link")).unwrap();
+        std::os::unix::fs::symlink(root.join("plan.md"), root.join("docs/linked.md")).unwrap();
+    }
     for folder in ["..", ".", ".diw", "docs/.."] {
         fs::write(&config, format!("[project]\ndocs = '{folder}'")).unwrap();
         assert!(f.get("/api/docs").await.status().is_client_error());
@@ -228,15 +231,22 @@ async fn documentation_rejects_escape_paths_and_protects_the_selected_roadmap() 
         "%2e%2e%2fplan.md",
         "..%5Cplan.md",
         "link/plan.md",
+        "linked.md",
+        "private.txt/plan.md",
         ".hidden.md",
         "private.txt",
     ] {
         let uri = format!("/api/docs/file?path={name}");
-        assert!(f.get(&uri).await.status().is_client_error());
+        assert_eq!(
+            f.get(&uri).await.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "GET {uri}"
+        );
         let edit = json!({"version":"stale","content":"replacement"});
         assert_eq!(
             f.request(Request::patch(&uri), edit).await,
-            StatusCode::UNPROCESSABLE_ENTITY
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "PATCH {uri}"
         );
     }
     for name in [
