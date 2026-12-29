@@ -16,7 +16,7 @@ export function DirectoryDialog({ plan, task, groupId, close, saved }: Props) {
   const [id, setId] = useState(task?.id ?? '');
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState(task?.priority ?? 'P2');
-  const [group, setGroup] = useState(d?.group ?? (groupId === '_ungrouped' ? '' : groupId));
+  const [group, setGroup] = useState(d ? d.group ?? '' : groupId === '_ungrouped' ? '' : groupId);
   const [release, setRelease] = useState(d?.release ?? '');
   const [assignee, setAssignee] = useState(d?.assignee ?? '');
   const [tags, setTags] = useState(d?.tags ?? []);
@@ -82,6 +82,7 @@ export function DirectoryDialog({ plan, task, groupId, close, saved }: Props) {
         </>}
         {d && task && <>
           <p className="task-context">{[d.assignee, d.release, ...d.tags.map((t) => dir.tags[t].name)].filter(Boolean).join(' · ')}</p>
+          {d.parent && <p>Parent {d.parent}</p>}
           {task.dependsOn.length > 0 && <p>Depends on {task.dependsOn.join(', ')}</p>}
           {d.waiting && <p className="error">Waiting for dependencies</p>}
           {d.blocked && <p className="error">Blocked · {d.blockedReason}</p>}

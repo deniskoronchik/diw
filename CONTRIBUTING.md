@@ -41,6 +41,33 @@ For a shorter feedback loop, run `cargo test --locked` for Rust changes
 or `npm run build` for the dashboard. Use `npm run demo` to try the example.
 For experimental writes, follow [the practice workflow](docs/cli.md) on a copy.
 
+## Keep related files current
+
+Before finishing a change, compare the final behavior with the README,
+changelog and relevant guides. Search for old names, commands, defaults
+and links, including references in examples and tests. Update affected
+files together. Leave accurate material alone.
+
+| What changed | What to check and update |
+| --- | --- |
+| User-visible features, fixes or compatibility | [README](README.md) for discovery and quick start, the relevant guide in `docs/` and [Unreleased](CHANGELOG.md#unreleased) for the user-visible effect. Amend an existing entry for the same change. |
+| CLI commands, configuration or initialization | Command help, [CLI guide](docs/cli.md), [single-file settings](docs/generalization.md), [directory settings](docs/storage.md#diwconfigtoml), defaults and starter files in `examples/`, and initialization tests. |
+| Dashboard layout or actions | The feature guide, README walkthroughs and any screenshots that now show outdated controls. Capture replacements from the running dashboard with sample data. |
+| Agent instructions or task workflows | [Workflow](docs/workflow.md), [agent guide](docs/agent.md), relevant `SKILL.md` files and supporting metadata in `.agents/skills/`. |
+| API, roadmap formats or storage | CLI and web responses, [dashboard types](frontend/src/plan.ts), [format](docs/format.md), [storage](docs/storage.md), [versioning](docs/versioning.md), migration instructions and compatibility tests. Preserve released fixtures. |
+| Access to files, network or project data | [Security guidance](SECURITY.md), affected setup instructions and tests for access boundaries. |
+| Dependencies, build or release process | Manifests and matching lockfiles, scripts, CI workflows, development setup and release instructions. |
+
+Verify changed commands on a sample project and check links, heading anchors
+and images in the rendered pages. Rebuild before checking embedded guides.
+`diw agent` and `diw init --agent` use `docs/agent.md`, and `diw customize`
+uses `docs/customize.md`. Review the diff and new files together so that
+every referenced asset is included.
+
+Documentation-only edits and internal refactors with unchanged behavior
+normally need no changelog entry. Preserve published entries and change
+the application version only during the [release process](#release-a-version).
+
 ## Release a version
 
 1. Choose the [application version](docs/versioning.md#application-releases).
@@ -85,8 +112,9 @@ when changing JSON.
 
 1. For a bug, share a minimal roadmap and the command or clicks that reproduce
    it. Use [private reporting](SECURITY.md) for security issues.
-2. Keep the change focused. Include tests for new behavior and update the
-   relevant guide or example. Avoid including local plans, logs and build output.
+2. Keep the change focused. Include tests for new behavior and
+   [keep related files current](#keep-related-files-current). Avoid
+   including local plans, logs and build output.
 3. For file edits, check that unrelated text, line endings and prior results
    survive. For dashboard changes, try both narrow and wide layouts.
 4. In the pull request, explain the user-visible effect, what you tested and

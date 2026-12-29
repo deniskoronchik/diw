@@ -40,6 +40,13 @@ To enable [documentation](documentation.md), set `docs = "docs"` under
 `[project]` in `diw.toml` or `.diw/config.toml`. Run the same `diw serve`
 command and open **Docs**. The path is relative to the project root.
 
+## Explore the task graph
+
+After starting `diw serve`, select **Graph** next to **List**. Select a
+task and choose **Focus chain** to trace dependencies across groups or
+phases. The [task graph guide](graph.md) covers filters, navigation and
+the **Hierarchy** view for directory projects.
+
 ## Directory projects
 
 Use `diw init --format directory` for a **new** project. This creates

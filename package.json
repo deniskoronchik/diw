@@ -7,7 +7,7 @@
     "start": "cargo run --locked -- serve",
     "package": "cargo build --release --locked",
     "smoke": "node --test tests/standalone.mjs",
-    "check": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked && node --test tests/markdown.mjs && cargo tracker summary --config examples/diw.toml && cargo tracker --project tests/fixtures/schema1 check --json",
+    "check": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked && node --test tests/markdown.mjs tests/graph.mjs && cargo tracker summary --config examples/diw.toml && cargo tracker --project tests/fixtures/schema1 check --json",
     "predemo": "node -e \"const fs = require('node:fs'); fs.mkdirSync('target', {recursive:true}); fs.cpSync('examples/ROADMAP.md', 'target/diw-demo.md', {force:false})\"",
     "demo": "npm start -- --plan target/diw-demo.md --port 0",
     "release:tag": "node scripts/release-tag.mjs create",

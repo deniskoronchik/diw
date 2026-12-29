@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+- Explore dependencies across groups and phases in the dashboard's
+  [Graph view](docs/graph.md). Switch between compact cards and an overview,
+  isolate a chain, collapse lanes or open a task for editing. Directory
+  projects also show parent and subtask relationships in **Hierarchy**.
+- Keep ungrouped tasks ungrouped when editing them from a filtered graph.
 - Set `project.docs` in TOML to browse, preview and edit Markdown from
   the dashboard. Follow links, jump to headings and view images in **Docs**.
 - Preview and save dashboard settings with **Customize**. Choose images

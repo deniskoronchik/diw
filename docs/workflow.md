@@ -81,6 +81,11 @@ Compute these views on read. They can overlap. An open task has status
 Cancelled tasks remain searchable by status. A release blocker is an open
 task in the release with a configured blocking priority. It can also be ready.
 
+In the [task graph](graph.md), a card shows **Blocked** before **Waiting**
+when both apply. Choose **Open task** to inspect the manual reason and
+the prerequisites together. Switch to **Hierarchy** to trace `parent`
+relationships independently of readiness.
+
 ## Choosing the next task
 
 An explicit instruction from the author takes precedence over automatic

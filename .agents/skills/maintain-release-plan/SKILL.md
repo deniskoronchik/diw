@@ -16,6 +16,10 @@ The optional `docs` key under `[project]` in `diw.toml` or `.diw/config.toml`
 selects a project-relative Markdown folder. Preserve this setting when
 editing configuration. Run `diw serve` as usual and open **Docs**.
 
+To inspect structure visually, open **Graph** in the dashboard. Follow
+prerequisites in **Dependencies** and directory subtasks in **Hierarchy**.
+Tasks stay in their own lanes even when a relationship crosses groups.
+
 ## Directory projects
 
 Run `cargo tracker check --json` after imports, manual edits or merges.

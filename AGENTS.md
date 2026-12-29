@@ -72,8 +72,14 @@ Follow the [project language policy](CONTRIBUTING.md#language).
 - Keep the dashboard launch command `diw serve`. The optional `project.docs`
   setting in `diw.toml` or `.diw/config.toml` selects the documentation
   folder relative to the project root. See [Docs](docs/documentation.md).
-- Check documentation and skill impact before finishing. Update affected
-  guides in `docs/`, examples and the README alongside behavior changes.
+- Before finishing any change, follow the
+  [file maintenance checklist](CONTRIBUTING.md#keep-related-files-current).
+  Check `README.md`, `CHANGELOG.md` and the relevant guides in `docs/` against
+  the final behavior. Update affected files in the same change.
+- Record user-visible features, fixes and compatibility changes under
+  `## Unreleased` in `CHANGELOG.md`. Revise an existing entry when refining
+  the same feature. Keep published entries intact. Change the application
+  version only as part of a release.
 - When a documented workflow changes, update the relevant `SKILL.md` and
   supporting files in `.agents/skills/`. Use
   [Maintain Release Plan](.agents/skills/maintain-release-plan/SKILL.md) for
@@ -91,3 +97,6 @@ Follow the [project language policy](CONTRIBUTING.md#language).
 - Test roadmap writes on a copy and inspect the resulting diff. Review all
   changes for regressions, edge cases and missing coverage. Report what you
   verified, any checks you could not run and remaining risks.
+- Review the final diff and untracked files for missing guides, images,
+  tests or examples. Verify changed links, commands and screenshots. Mention
+  any affected files you could not update or verify in the final report.

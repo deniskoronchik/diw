@@ -37,7 +37,8 @@ or use a separate settings file selected with `--config`.
 Docs opens `README.md`, then `index.md` if present, falling back to the
 first file in path order. Browse folders or filter by file name on a wide
 screen. Use the file selector on a narrow screen. Reload documentation to
-pick up files added from another editor. **Board** returns to the task list.
+pick up files added from another editor. **Board** returns to the selected
+task view, either **List** or [**Graph**](graph.md).
 
 An existing Markdown table of contents works through heading links.
 **On this page** also lists headings when the document has at least two.

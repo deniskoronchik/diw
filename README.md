@@ -52,6 +52,17 @@ existing project, use a real task ID. [Install a project skill](docs/generalizat
 with `diw init --agent codex` or `diw init --agent claude` if you prefer
 to keep a copy of the instructions in Git.
 
+### Explore task connections
+
+Run `diw serve` and switch from **List** to **Graph**. Select a card to
+highlight its prerequisites and the tasks that depend on it. Choose
+**Focus chain** to follow those links across groups or phases. Choose
+**Open task** to review and edit the task.
+
+Use **Overview** for a large plan. Directory projects also support
+**Hierarchy** for subtasks. See the [task graph guide](docs/graph.md)
+for a walkthrough with the example roadmap.
+
 ### Open documentation on the board
 
 Add the following key to the existing `[project]` section of `diw.toml`

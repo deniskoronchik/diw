@@ -6,9 +6,11 @@ import { DirectoryDialog } from './DirectoryDialog';
 import { DashboardHero } from './DashboardHero';
 import { CustomizeDialog } from './CustomizeDialog';
 import { Documentation, useDocRoute } from './Documentation';
+import { TaskGraph, useGraphPreferences } from './TaskGraph';
 import './style.css';
 import './customize.css';
 import './documentation.css';
+import './graph.css';
 
 const filters = { ...statuses, available: 'Ready to start', blockers: 'Release blockers' };
 
@@ -28,6 +30,8 @@ function Tracker() {
   const [message, setMessage] = useState('');
   const route = useDocRoute();
   const docs = plan?.project.docs && route.hash.startsWith('#docs/');
+  const graphView = useGraphPreferences(plan);
+  const graph = graphView.prefs.graph;
 
   async function refresh() {
     setLoading(true);
@@ -88,6 +92,11 @@ function Tracker() {
       .includes(query.trim().toLowerCase());
   });
   const s = plan?.summary;
+
+  function openTask(task: Task) {
+    setMessage('');
+    setEditing(task);
+  }
 
   function select(id: string, view = '') {
     setPhaseId(id);
@@ -184,7 +193,7 @@ function Tracker() {
                 ))}
               </div>
             </section>
-            <div className="content">
+            <div className={graph ? 'content graph-view' : 'content'}>
               <nav aria-label={dir ? 'Groups' : 'Phases'}>
                 <h2>{dir ? 'Groups' : 'Phases'}</h2>
                 <button aria-pressed={!selected} onClick={() => select('')}>
@@ -214,6 +223,10 @@ function Tracker() {
                     {selected?.title ?? (dir ? 'All tasks' : 'Release tasks')} <small>{visible.length}</small>
                   </h2>
                   <span role="status">{message}</span>
+                  <div className="view-switch" role="group" aria-label="Task view">
+                    <button aria-pressed={!graph} onClick={() => graphView.update({ graph: false })}>List</button>
+                    <button aria-pressed={graph} onClick={() => graphView.update({ graph: true })}>Graph</button>
+                  </div>
                   {dir && <button className="primary" disabled={loading} onClick={() => setCreating(true)}>New task</button>}
                 </div>
                 <div className="controls">
@@ -275,20 +288,21 @@ function Tracker() {
                     ))}
                   </div>
                 )}
-                <div className="row heading" aria-hidden="true">
+                {graph && visible.length > 0 && (
+                  <TaskGraph key={JSON.stringify([phaseId, query, filter, priority, tags, release])}
+                    plan={plan} matches={visible} loading={loading} edit={openTask} {...graphView} />
+                )}
+                {!graph && <div className="row heading" aria-hidden="true">
                   <span>Task</span>
                   <span>Priority</span>
                   <span>Status</span>
-                </div>
-                {visible.map((task) => (
+                </div>}
+                {!graph && visible.map((task) => (
                   <button
                     key={task.id}
                     className="row task"
                     disabled={loading}
-                    onClick={() => {
-                      setMessage('');
-                      setEditing(task);
-                    }}
+                    onClick={() => openTask(task)}
                   >
                     <span className="title">
                       <span className="code">{task.id}</span>

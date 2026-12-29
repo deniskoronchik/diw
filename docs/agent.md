@@ -13,6 +13,10 @@ For dashboard styling, run `diw customize` to see the settings and image
 sizes. Saving images selected with **Browse** copies them to `.diw/artwork/`.
 Re-read the project version after a settings change.
 
+To inspect dependencies on the dashboard, switch to **Graph**, select
+a task and choose **Focus chain**. In directory projects, **Hierarchy**
+shows parent relationships separately.
+
 For project documentation, read `project.docs` from the active `diw.toml`
 or `.diw/config.toml`. When asked to enable it, set `docs = "docs"` under
 `[project]` using the requested project-relative subfolder. Run `diw serve`
