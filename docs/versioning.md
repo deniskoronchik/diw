@@ -33,20 +33,20 @@ must invalidate revisions obtained before it, even if a task's text is unchanged
 ## Application releases
 
 The package version in [Cargo.toml](../Cargo.toml) is the source for every
-build. The first release is planned as `0.1.0`. During 0.x, increment the
-patch for compatible fixes and the minor for features or breaking changes.
-Reserve `1.0.0` for the first stable public interface.
+build. During 0.x, increment the patch version for compatible fixes and
+the minor version for features or breaking changes. Reserve `1.0.0` for
+the first stable public interface.
 
 | Build | Example from `diw --version` |
 | --- | --- |
-| `cargo build --release` | `diw 0.1.0` |
-| `cargo build` in a Git checkout | `diw 0.1.0-dev+2b6eb40` |
-| `cargo build` without Git or a readable commit | `diw 0.1.0-dev` |
+| `cargo build --release` | `diw 0.2.0` |
+| `cargo build` in a Git checkout | `diw 0.2.0-dev+2b6eb40` |
+| `cargo build` without Git or a readable commit | `diw 0.2.0-dev` |
 
 The short commit identifies HEAD at build time. It excludes uncommitted
 changes. The dashboard and Windows Product version show the same build
 identifier as the CLI. Windows File version uses four numeric components,
-such as `0.1.0.0`. New directory projects record the build in `created_with`.
+such as `0.2.0.0`. New directory projects record the build in `created_with`.
 Opening an existing project preserves its original metadata.
 
 Each release has a [changelog entry](../CHANGELOG.md) and an annotated

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.2.0
+
 - Create directory tasks with the same pinned properties and dependency
   picker as the task editor. Save the description, acceptance criteria,
   steps and notes with the new task.
