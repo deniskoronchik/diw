@@ -365,6 +365,55 @@ fn rejects_future_schema_writes_and_unknown_tags_without_damage() {
 }
 
 #[test]
+fn dashboard_saves_the_entire_task_or_nothing() {
+    let path = "tasks/NOTE-002.md";
+    let mut files = fixture();
+    let text = files[path]
+        .replace("- [ ] Two", "Check the sample.\n\n- [ ] Two")
+        .replace("- [ ] Fix", "Keep this paragraph.\n\n  - [ ] Fix")
+        .replace("## Notes", "~~~\n- [ ] example\n~~~\n\n## Notes");
+    files.insert(path.into(), text.replace('\n', "\r\n"));
+    let tmp = materialize(&files);
+    let root = tmp.path();
+    let before = read(root).unwrap();
+    let details = before.task("NOTE-002").unwrap().details.as_ref().unwrap();
+    assert_eq!(details.criteria_text, "Check the sample.");
+    assert!(details.steps_text.contains("Keep this paragraph."));
+    assert!(details.steps_text.contains("- [ ] example"));
+
+    let save = |checked: bool, dependency: &str| {
+        let operation = serde_json::from_value(serde_json::json!({
+            "action": "save",
+            "fields": {"priority": "P1", "depends_on": [dependency]},
+            "criteria": [checked],
+            "steps": [null, {"title":"Fix the exporter.", "status":"done"},
+                {"title":"Check both files.", "status":"done"}],
+            "transition": {"action":"done", "changes":"Fixed the exporter.",
+                "evidence":"Both files passed.", "review":"Check CRLF.", "questions":"None"}
+        }))
+        .unwrap();
+        update(root, "NOTE-002", change(&before, operation))
+    };
+    assert!(save(false, "NOTE-001").is_err());
+    assert!(save(true, "NOTE-003").is_err());
+    assert_eq!(load(root).unwrap(), files);
+
+    let after = save(true, "NOTE-001").unwrap();
+    let task = after.task("NOTE-002").unwrap();
+    assert_eq!(task.status.as_str(), "done");
+    assert_eq!(task.priority, "P1");
+    assert_eq!(task.progress.as_ref().unwrap().percent, 100);
+    assert_eq!(task.result.as_ref().unwrap().review, "Check CRLF.");
+    assert_eq!(task.steps.len(), 2);
+    let saved = load(root).unwrap();
+    assert!(saved[path].contains("Keep this paragraph.\r\n\r\n  - [x] Fix the exporter."));
+    assert!(saved[path].contains("~~~\r\n- [ ] example\r\n~~~"));
+    assert!(!saved[path].replace("\r\n", "").contains('\n'));
+    assert!(matches!(save(true, "NOTE-001"), Err(Error::Conflict)));
+    assert_eq!(load(root).unwrap(), saved);
+}
+
+#[test]
 fn criteria_and_waits_gate_completion_independently() {
     let files = fixture();
     let tmp = materialize(&files);

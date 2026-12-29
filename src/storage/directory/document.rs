@@ -12,12 +12,21 @@ pub struct Document<'a> {
 pub struct Check {
     pub step: Step,
     pub mark: usize,
+    pub line: Range<usize>,
 }
 
 impl<'a> Document<'a> {
     pub fn append(&self, key: &str, text: &str, newline: &str) -> String {
         let mut body = self.body.to_string();
-        if let Some(range) = self.sections.get(key) {
+        if let Some(last) = self.checks.get(key).and_then(|items| items.last()) {
+            let end = last.line.end;
+            let prefix = if body[..end].ends_with('\n') {
+                ""
+            } else {
+                newline
+            };
+            body.insert_str(end, &format!("{prefix}{text}{newline}"));
+        } else if let Some(range) = self.sections.get(key) {
             body.insert_str(range.end, &format!("{newline}{text}{newline}{newline}"));
         } else {
             body.push_str(&format!(
@@ -124,6 +133,7 @@ impl<'a> Document<'a> {
                     checks.entry(key).or_default().push(Check {
                         step,
                         mark: start + line.len() - item.len(),
+                        line: start..offset,
                     });
                 }
             }
@@ -147,6 +157,20 @@ impl<'a> Document<'a> {
             .get(key)
             .map(|r| self.body[r.clone()].trim())
             .unwrap_or_default()
+    }
+
+    pub fn prose(&self, key: &str) -> String {
+        let Some(range) = self.sections.get(key) else {
+            return String::new();
+        };
+        let mut text = String::new();
+        let mut start = range.start;
+        for check in self.checks.get(key).into_iter().flatten() {
+            text.push_str(&self.body[start..check.line.start]);
+            start = check.line.end;
+        }
+        text.push_str(&self.body[start..range.end]);
+        text.trim().into()
     }
 
     pub fn steps(&self, key: &str) -> Vec<Step> {

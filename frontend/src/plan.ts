@@ -68,6 +68,8 @@ export interface TaskDetails {
   blockedReason: string | null;
   waiting: boolean;
   criteria: Step[];
+  criteriaText: string;
+  stepsText: string;
   body: string;
   description: string;
   notes: string;

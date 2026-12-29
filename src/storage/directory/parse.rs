@@ -217,6 +217,8 @@ fn task(path: &str, doc: &Document) -> Result<Task, Issue> {
             blocked_reason: h.blocked_reason,
             waiting: false,
             criteria,
+            criteria_text: doc.prose("Acceptance criteria"),
+            steps_text: doc.prose("Steps"),
             description: doc.section("Description").into(),
             notes: doc.section("Notes").into(),
             body: doc.body.into(),
