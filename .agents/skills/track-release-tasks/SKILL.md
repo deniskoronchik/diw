@@ -11,6 +11,15 @@ With the standalone executable, `diw agent` prints the bundled workflow
 without reading the project. Task commands work while the dashboard is
 offline. When asked to show the dashboard, run `diw serve` and share the
 URL it prints. The port can change if 8787 is busy.
+For a visual dependency review, select **Graph**, select a task and choose
+**Focus chain**. The chain can include tasks outside the current filters.
+Use **Open task** or select a row in **List** for the same task editor.
+Choose **Status** beside **Priority** above the description.
+In directory projects, use the chain icon above **Description** to find dependencies
+by ID or title. **Done** closes the picker. Property and checklist edits
+remain pending until **Save changes**. Review dependencies
+and verification before saving a status change with those edits.
+
 For dashboard customization, run `diw customize` for artwork sizes and
 configuration examples. Saving files selected with **Browse** copies them
 to `.diw/artwork/`. A settings save can change the project revision.

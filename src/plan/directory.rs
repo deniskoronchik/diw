@@ -53,6 +53,8 @@ pub struct Details {
     pub blocked_reason: Option<String>,
     pub waiting: bool,
     pub criteria: Vec<Step>,
+    pub criteria_text: String,
+    pub steps_text: String,
     pub description: String,
     pub notes: String,
     pub body: String,

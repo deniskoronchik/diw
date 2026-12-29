@@ -1,14 +1,30 @@
 # diw (Development in Writing)
 
-**Keep your roadmap in Git.** Use a single Markdown roadmap or one file per
-task in `.diw/`. The dashboard and CLI share the same files. Review a task’s acceptance
-criteria, implementation and verification notes in the same pull request.
+**Keep your roadmap in Git.** diw is a local task tracker for developers and
+coding agents. Its dashboard and CLI read and write the same Markdown files.
+Review a task’s acceptance criteria, code changes and verification notes
+in the same pull request.
 
-[Quick start](#quick-start) · [Example roadmap](examples/ROADMAP.md) · [Configuration](docs/generalization.md) · [CLI](docs/cli.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Features](#features) · [Quick start](#quick-start) · [Example roadmap](examples/ROADMAP.md) · [Configuration](docs/generalization.md) · [CLI](docs/cli.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
-| Default dashboard | [Customized dashboard](#customize-your-project) |
-| --- | --- |
-| ![Notebook with the default purple header and six tasks](docs/dashboard.png) | ![The same tasks with a mountain banner, paper plane and teal accent](docs/dashboard-custom.png) |
+## Features
+
+- **Markdown roadmaps.** Keep a [single file](docs/format.md) or use
+  [one file per task](#one-file-per-task) in `.diw/`.
+- **[Task graph](#explore-task-connections).** Trace dependencies across groups and phases.
+- **[Task creation](docs/graph.md#create-a-task).** In directory projects, add a description, acceptance criteria, dependencies, steps and notes in one form.
+- **[Task details](docs/graph.md#open-a-task).** Change status beside the priority and review criteria and dependencies from the list or graph.
+- **[Work queue](docs/workflow.md#choosing-the-next-task).** Find ready tasks and release blockers.
+- **[Progress tracking](#how-it-works).** Check off steps, record results and link Git commits.
+- **[Coding agents](#give-your-agent-the-workflow).** Share task instructions and use the CLI’s JSON output.
+- **[Project docs](#open-documentation-on-the-board).** Browse, preview and edit Markdown alongside tasks.
+- **[Dashboard customization](#customize-your-project).** Preview your logo, accent color, banner and mascot.
+
+![Task graph showing dependencies across the Notes API, Sync and Editor groups](docs/dashboard-graph.png)
+
+In this 100-task example, **Auto save** in Editor depends on **Update note**
+in Notes API. [Follow a dependency chain](docs/graph.md#follow-a-dependency-chain)
+in the demo.
 
 ## Quick start
 
@@ -51,6 +67,17 @@ ask “Implement TASK-001, verify it, record the result and stop.” For an
 existing project, use a real task ID. [Install a project skill](docs/generalization.md#add-agent-instructions)
 with `diw init --agent codex` or `diw init --agent claude` if you prefer
 to keep a copy of the instructions in Git.
+
+### Explore task connections
+
+Run `diw serve` and switch from **List** to **Graph**. Select a card to
+highlight its prerequisites and the tasks that depend on it. Choose
+**Focus chain** to follow those links across groups or phases. Choose
+**Open task** to review and edit the task.
+
+Use **Overview** for a large plan. Directory projects also support
+**Hierarchy** for subtasks. See the [task graph guide](docs/graph.md)
+for a walkthrough with the example roadmap.
 
 ### Open documentation on the board
 
@@ -134,6 +161,10 @@ or install it with `cargo install --locked --path . --no-default-features`.
 
 ## Customize your project
 
+| Default dashboard | Customized dashboard |
+| --- | --- |
+| ![Notebook with the default purple header and six tasks](docs/dashboard.png) | ![The same tasks with a mountain banner, paper plane and teal accent](docs/dashboard-custom.png) |
+
 Select **Customize** next to Refresh to preview your project name, title,
 subtitle, accent color and artwork. Choose images with **Browse**. **Save**
 copies them into `.diw/artwork/` and records their relative paths in
@@ -141,7 +172,7 @@ copies them into `.diw/artwork/` and records their relative paths in
 [Markdown roadmap](docs/format.md) or `.diw/config.toml` for a directory
 project. Run `diw customize` for the [offline guide](docs/customize.md).
 
-To try the look above, choose files from [the example artwork](examples/artwork).
+To recreate the customized dashboard, choose files from [the example artwork](examples/artwork).
 Use `logo.svg` for both icons, `banner.svg` for the banner and
 `plane.svg` for the mascot. Set the accent to
 `#0b9584`. For your own banner, start with **2400 × 400 px** and keep the

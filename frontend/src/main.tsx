@@ -2,13 +2,18 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { fetchPlan, statuses, type Plan, type Task } from './plan';
 import { TaskDialog } from './TaskDialog';
-import { DirectoryDialog } from './DirectoryDialog';
+import { PrioritySelect } from './PrioritySelect';
+import { CreateTaskDialog } from './TaskSettings';
 import { DashboardHero } from './DashboardHero';
 import { CustomizeDialog } from './CustomizeDialog';
 import { Documentation, useDocRoute } from './Documentation';
+import { TaskGraph, useGraphPreferences } from './TaskGraph';
 import './style.css';
+import './choice-select.css';
+import './task-properties.css';
 import './customize.css';
 import './documentation.css';
+import './graph.css';
 
 const filters = { ...statuses, available: 'Ready to start', blockers: 'Release blockers' };
 
@@ -28,6 +33,8 @@ function Tracker() {
   const [message, setMessage] = useState('');
   const route = useDocRoute();
   const docs = plan?.project.docs && route.hash.startsWith('#docs/');
+  const graphView = useGraphPreferences(plan);
+  const graph = graphView.prefs.graph;
 
   async function refresh() {
     setLoading(true);
@@ -88,6 +95,11 @@ function Tracker() {
       .includes(query.trim().toLowerCase());
   });
   const s = plan?.summary;
+
+  function openTask(task: Task) {
+    setMessage('');
+    setEditing(task);
+  }
 
   function select(id: string, view = '') {
     setPhaseId(id);
@@ -184,7 +196,7 @@ function Tracker() {
                 ))}
               </div>
             </section>
-            <div className="content">
+            <div className={graph ? 'content graph-view' : 'content'}>
               <nav aria-label={dir ? 'Groups' : 'Phases'}>
                 <h2>{dir ? 'Groups' : 'Phases'}</h2>
                 <button aria-pressed={!selected} onClick={() => select('')}>
@@ -214,6 +226,10 @@ function Tracker() {
                     {selected?.title ?? (dir ? 'All tasks' : 'Release tasks')} <small>{visible.length}</small>
                   </h2>
                   <span role="status">{message}</span>
+                  <div className="view-switch" role="group" aria-label="Task view">
+                    <button aria-pressed={!graph} onClick={() => graphView.update({ graph: false })}>List</button>
+                    <button aria-pressed={graph} onClick={() => graphView.update({ graph: true })}>Graph</button>
+                  </div>
                   {dir && <button className="primary" disabled={loading} onClick={() => setCreating(true)}>New task</button>}
                 </div>
                 <div className="controls">
@@ -249,16 +265,12 @@ function Tracker() {
                       </option>
                     ))}
                   </select>
-                  <select
-                    aria-label="Priority"
+                  <PrioritySelect
+                    filter
+                    includeLow={!!dir}
                     value={priority}
                     onChange={(event) => setPriority(event.target.value)}
-                  >
-                    <option value="">All priorities</option>
-                    {(dir ? ['P0', 'P1', 'P2', 'P3'] : ['P0', 'P1', 'P2']).map((p) => (
-                      <option key={p}>{p}</option>
-                    ))}
-                  </select>
+                  />
                 </div>
                 {dir && (dir.releases.length > 0 || Object.keys(dir.tags).length > 0) && (
                   <div className="directory-filters actions">
@@ -275,20 +287,21 @@ function Tracker() {
                     ))}
                   </div>
                 )}
-                <div className="row heading" aria-hidden="true">
+                {graph && visible.length > 0 && (
+                  <TaskGraph key={JSON.stringify([phaseId, query, filter, priority, tags, release])}
+                    plan={plan} matches={visible} loading={loading} edit={openTask} {...graphView} />
+                )}
+                {!graph && <div className="row heading" aria-hidden="true">
                   <span>Task</span>
                   <span>Priority</span>
                   <span>Status</span>
-                </div>
-                {visible.map((task) => (
+                </div>}
+                {!graph && visible.map((task) => (
                   <button
                     key={task.id}
                     className="row task"
                     disabled={loading}
-                    onClick={() => {
-                      setMessage('');
-                      setEditing(task);
-                    }}
+                    onClick={() => openTask(task)}
                   >
                     <span className="title">
                       <span className="code">{task.id}</span>
@@ -340,18 +353,17 @@ function Tracker() {
                 }}
               />
             )}
-            {dir && (editing || creating) && (
-              <DirectoryDialog plan={plan} task={editing} groupId={phaseId}
-                close={() => { setEditing(undefined); setCreating(false); }}
-                saved={(next, id, stayOpen) => {
+            {dir && creating && (
+              <CreateTaskDialog plan={plan} groupId={phaseId}
+                close={() => setCreating(false)}
+                saved={(next, id) => {
                   setPlan(next);
                   setMessage(id + ' saved');
-                  setEditing(stayOpen ? next.phases.flatMap((p) => p.tasks).find((t) => t.id === id) : undefined);
                   setCreating(false);
                 }}
               />
             )}
-            {editing && !dir && (
+            {editing && (
               <TaskDialog
                 task={editing}
                 plan={plan}

@@ -51,6 +51,12 @@ verification under `## Verification`. A task without a checklist still needs
 a result and evidence. When finishing reopened work, add current evidence
 and retain earlier results.
 
+In the [dashboard editor](graph.md#open-a-task), choose **In review** or
+**Done** on an active task to enter the change and verification. Previous
+entries remain available. On a task in review, select **Done** to accept
+or **In progress** to request changes with feedback. Select **To do** and
+save to reopen a closed task before editing its checklist.
+
 ### Blockers and dependencies
 
 Use `blocked = true` and a nonempty `blocked_reason` for an explicit impediment
@@ -80,6 +86,11 @@ Compute these views on read. They can overlap. An open task has status
 
 Cancelled tasks remain searchable by status. A release blocker is an open
 task in the release with a configured blocking priority. It can also be ready.
+
+In the [task graph](graph.md), a card shows **Blocked** before **Waiting**
+when both apply. Choose **Open task** to inspect the manual reason and
+the prerequisites together. Switch to **Hierarchy** to trace `parent`
+relationships independently of readiness.
 
 ## Choosing the next task
 

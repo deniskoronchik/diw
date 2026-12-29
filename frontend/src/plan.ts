@@ -60,12 +60,16 @@ export interface Phase {
 export interface TaskDetails {
   assignee: string | null;
   group: string | null;
+  parent: string | null;
+  order: number | null;
   tags: string[];
   release: string | null;
   blocked: boolean;
   blockedReason: string | null;
   waiting: boolean;
   criteria: Step[];
+  criteriaText: string;
+  stepsText: string;
   body: string;
   description: string;
   notes: string;
@@ -73,7 +77,7 @@ export interface TaskDetails {
 
 export interface Directory {
   schemaVersion: number;
-  groups: { id: string; title: string; status: string }[];
+  groups: { id: string; title: string; status: string; color: string | null; order: number | null }[];
   releases: { id: string; title: string }[];
   tags: Record<string, { name: string; color: string | null }>;
   review: number;

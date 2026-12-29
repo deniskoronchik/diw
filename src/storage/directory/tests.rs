@@ -213,6 +213,52 @@ fn change(p: &Plan, operation: Action) -> Change {
 }
 
 #[test]
+fn create_saves_initial_sections_together_or_leaves_no_file() {
+    let files = fixture();
+    let tmp = materialize(&files);
+    let root = tmp.path();
+    let before = parse::project(root, &files).unwrap();
+    let create = |content: serde_json::Value| {
+        let operation = serde_json::from_value(serde_json::json!({
+            "action": "create", "title": "Check the output",
+            "fields": {"group": "export", "depends_on": ["NOTE-001"]},
+            "content": content
+        }))
+        .unwrap();
+        update(root, "NOTE-004", change(&before, operation))
+    };
+    for bad in [
+        serde_json::json!({"description": "First line\n## Result\nUnexpected section"}),
+        serde_json::json!({"notes": "~~~\nUnclosed"}),
+        serde_json::json!({"steps": [{"title": " ", "status": "todo"}]}),
+    ] {
+        assert!(create(bad).is_err());
+        assert_eq!(load(root).unwrap(), files);
+    }
+    let text = "Check exports.\n\n~~~\n## Steps\n~~~";
+    create(serde_json::json!({
+        "description": text,
+        "criteria": [{"title": "No data loss", "status": "todo"}],
+        "steps": [{"title": "Collect input", "status": "done"},
+                  {"title": "Compare files", "status": "todo"}],
+        "notes": "Use the fixture."
+    }))
+    .unwrap();
+    let plan = select(root).read().unwrap();
+    let task = plan.task("NOTE-004").unwrap();
+    let d = task.details.as_ref().unwrap();
+    assert_eq!(d.description, text);
+    assert_eq!(d.criteria[0].title, "No data loss");
+    assert_eq!(d.notes, "Use the fixture.");
+    assert_eq!(task.steps[0].status.as_str(), "done");
+    assert_eq!(task.steps[1].title, "Compare files");
+    assert_eq!(task.depends_on, ["NOTE-001"]);
+    let mut after = load(root).unwrap();
+    after.remove("tasks/NOTE-004.md");
+    assert_eq!(after, files);
+}
+
+#[test]
 fn preserves_unknown_fields_and_fences_and_only_changes_one_file() {
     let mut files = fixture();
     let path = "tasks/NOTE-002.md";
@@ -362,6 +408,55 @@ fn rejects_future_schema_writes_and_unknown_tags_without_damage() {
         fs::read_to_string(dir.join("tasks/NOTE-003.md")).unwrap(),
         files["tasks/NOTE-003.md"]
     );
+}
+
+#[test]
+fn dashboard_saves_the_entire_task_or_nothing() {
+    let path = "tasks/NOTE-002.md";
+    let mut files = fixture();
+    let text = files[path]
+        .replace("- [ ] Two", "Check the sample.\n\n- [ ] Two")
+        .replace("- [ ] Fix", "Keep this paragraph.\n\n  - [ ] Fix")
+        .replace("## Notes", "~~~\n- [ ] example\n~~~\n\n## Notes");
+    files.insert(path.into(), text.replace('\n', "\r\n"));
+    let tmp = materialize(&files);
+    let root = tmp.path();
+    let before = read(root).unwrap();
+    let details = before.task("NOTE-002").unwrap().details.as_ref().unwrap();
+    assert_eq!(details.criteria_text, "Check the sample.");
+    assert!(details.steps_text.contains("Keep this paragraph."));
+    assert!(details.steps_text.contains("- [ ] example"));
+
+    let save = |checked: bool, dependency: &str| {
+        let operation = serde_json::from_value(serde_json::json!({
+            "action": "save",
+            "fields": {"priority": "P1", "depends_on": [dependency]},
+            "criteria": [checked],
+            "steps": [null, {"title":"Fix the exporter.", "status":"done"},
+                {"title":"Check both files.", "status":"done"}],
+            "transition": {"action":"done", "changes":"Fixed the exporter.",
+                "evidence":"Both files passed.", "review":"Check CRLF.", "questions":"None"}
+        }))
+        .unwrap();
+        update(root, "NOTE-002", change(&before, operation))
+    };
+    assert!(save(false, "NOTE-001").is_err());
+    assert!(save(true, "NOTE-003").is_err());
+    assert_eq!(load(root).unwrap(), files);
+
+    let after = save(true, "NOTE-001").unwrap();
+    let task = after.task("NOTE-002").unwrap();
+    assert_eq!(task.status.as_str(), "done");
+    assert_eq!(task.priority, "P1");
+    assert_eq!(task.progress.as_ref().unwrap().percent, 100);
+    assert_eq!(task.result.as_ref().unwrap().review, "Check CRLF.");
+    assert_eq!(task.steps.len(), 2);
+    let saved = load(root).unwrap();
+    assert!(saved[path].contains("Keep this paragraph.\r\n\r\n  - [x] Fix the exporter."));
+    assert!(saved[path].contains("~~~\r\n- [ ] example\r\n~~~"));
+    assert!(!saved[path].replace("\r\n", "").contains('\n'));
+    assert!(matches!(save(true, "NOTE-001"), Err(Error::Conflict)));
+    assert_eq!(load(root).unwrap(), saved);
 }
 
 #[test]

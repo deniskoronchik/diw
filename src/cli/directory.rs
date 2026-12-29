@@ -177,7 +177,14 @@ pub(super) fn execute(options: Options, store: &Store, plan: &Plan) -> Result<()
             edit,
             title,
             fields,
-        } => (edit, Action::Create { title, fields }),
+        } => (
+            edit,
+            Action::Create {
+                title,
+                fields,
+                content: Default::default(),
+            },
+        ),
         Command::UpdateFields { edit, fields } => (edit, Action::Edit { fields }),
         Command::Done {
             edit,

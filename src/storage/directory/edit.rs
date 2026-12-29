@@ -1,5 +1,5 @@
 use super::{document::Document, load, parse, revision, Error, History, Path, Plan};
-use crate::plan::{Status, StepStatus, Task};
+use crate::plan::{Status, Step, StepStatus, Task};
 use serde::Deserialize;
 use std::{fs, io::Write};
 use tempfile::Builder;
@@ -34,6 +34,15 @@ pub struct Change {
     pub operation: Action,
 }
 
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct InitialContent {
+    description: String,
+    criteria: Vec<Step>,
+    steps: Vec<Step>,
+    notes: String,
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {
@@ -41,9 +50,18 @@ pub enum Action {
         title: String,
         #[serde(default)]
         fields: Fields,
+        #[serde(default)]
+        content: Box<InitialContent>,
     },
     Edit {
         fields: Fields,
+    },
+    Save {
+        fields: Option<Fields>,
+        criteria: Option<Vec<bool>>,
+        steps: Option<Vec<Option<Step>>>,
+        commits: Option<Vec<String>>,
+        transition: Option<Box<Action>>,
     },
     Start,
     Block {
@@ -171,6 +189,50 @@ impl Editor {
         }
         Ok(())
     }
+    // Keep original positions so removing a step never moves others across Markdown.
+    // A null slot removes that line. Additional slots append new steps.
+    fn checklist(&mut self, key: &str, slots: Vec<Option<Step>>) -> Result<(), Error> {
+        let doc = Document::from_parts(&self.header, &self.body).map_err(invalid)?;
+        let checks = doc.checks.get(key).map(Vec::as_slice).unwrap_or_default();
+        let mut body = self.body.clone();
+        let mut additions = Vec::new();
+        if slots.len() < checks.len() {
+            return Err(invalid("Missing checklist entries."));
+        }
+        for (i, slot) in slots.into_iter().enumerate().rev() {
+            let Some(step) = slot else {
+                let check = checks.get(i).ok_or_else(|| invalid("Missing step."))?;
+                body.replace_range(check.line.clone(), "");
+                continue;
+            };
+            step.validate().map_err(invalid)?;
+            let mark = if step.status == StepStatus::Done {
+                "x"
+            } else {
+                " "
+            };
+            if let Some(check) = checks.get(i) {
+                if step.title != check.step.title {
+                    let end = check.line.end;
+                    let title = &self.body[check.mark + 3..end];
+                    let start = end - title.trim_start().len();
+                    body.replace_range(start..start + title.trim().len(), step.title.trim());
+                }
+                if step.status != check.step.status {
+                    body.replace_range(check.mark..check.mark + 1, mark);
+                }
+            } else {
+                additions.push(format!("- [{mark}] {}", step.title.trim()));
+            }
+        }
+        self.body = body;
+        if !additions.is_empty() {
+            additions.reverse();
+            self.append(key, &additions.join(self.newline))?;
+        }
+        Ok(())
+    }
+
     fn finish(self) -> String {
         let nl = self.newline;
         format!("+++{nl}{}+++{nl}{}", self.header, self.body)
@@ -179,6 +241,17 @@ impl Editor {
         self.body = Document::from_parts(&self.header, &self.body)
             .map_err(invalid)?
             .append(key, text, self.newline);
+        Ok(())
+    }
+    fn initial_text(&mut self, key: &str, text: &str) -> Result<(), Error> {
+        let text = text.trim();
+        if !text.is_empty() {
+            self.append(key, text)?;
+            let doc = Document::from_parts(&self.header, &self.body).map_err(invalid)?;
+            if doc.section(key) != text {
+                return Err(invalid(format!("Use ### or deeper headings inside {key}.")));
+            }
+        }
         Ok(())
     }
     fn result(&mut self, changes: &str, evidence: &str) -> Result<(), Error> {
@@ -348,7 +421,11 @@ pub(crate) fn update(root: &Path, id: &str, change: Change) -> Result<Plan, Erro
     let target = dir.join(&path);
     let create = matches!(change.operation, Action::Create { .. });
     let mut editor = match change.operation {
-        Action::Create { title, fields } => {
+        Action::Create {
+            title,
+            fields,
+            content,
+        } => {
             if files.contains_key(&path) {
                 return Err(invalid("Task already exists."));
             }
@@ -358,6 +435,92 @@ pub(crate) fn update(root: &Path, id: &str, change: Change) -> Result<Plan, Erro
                 Value::from(line(&title)?)
             ))?;
             editor.fields(fields)?;
+            editor.initial_text("Description", &content.description)?;
+            editor.checklist(
+                "Acceptance criteria",
+                content.criteria.into_iter().map(Some).collect(),
+            )?;
+            editor.checklist("Steps", content.steps.into_iter().map(Some).collect())?;
+            editor.initial_text("Notes", &content.notes)?;
+            editor
+        }
+        Action::Save {
+            fields,
+            criteria,
+            steps,
+            commits,
+            transition,
+        } => {
+            let t = current.task(id).ok_or(Error::Missing)?;
+            let mut editor = Editor::new(&files[&path])?;
+            if matches!(t.status, Status::Done | Status::Cancelled)
+                && (criteria.is_some() || steps.is_some())
+            {
+                return Err(invalid("Reopen the task before editing its checklist."));
+            }
+            if matches!(transition.as_deref(), Some(Action::Start))
+                && t.details
+                    .as_ref()
+                    .unwrap()
+                    .assignee
+                    .as_deref()
+                    .is_some_and(|owner| Some(owner) != change.actor.as_deref().map(str::trim))
+            {
+                return Err(invalid("Task assigned to another participant."));
+            }
+            if let Some(fields) = fields {
+                editor.fields(fields)?;
+            }
+            if let Some(done) = criteria {
+                let items = &t.details.as_ref().unwrap().criteria;
+                if done.len() != items.len() {
+                    return Err(invalid("Unexpected acceptance criteria count."));
+                }
+                let slots = items
+                    .iter()
+                    .cloned()
+                    .zip(done)
+                    .map(|(mut item, checked)| {
+                        item.status = if checked {
+                            StepStatus::Done
+                        } else {
+                            StepStatus::Todo
+                        };
+                        Some(item)
+                    })
+                    .collect();
+                editor.checklist("Acceptance criteria", slots)?;
+            }
+            if let Some(slots) = steps {
+                editor.checklist("Steps", slots)?;
+            }
+            if let Some(hashes) = commits {
+                editor.apply(t, None, Action::Commits { hashes }, &history)?;
+            }
+            if let Some(action) = transition {
+                if matches!(
+                    *action,
+                    Action::Create { .. }
+                        | Action::Save { .. }
+                        | Action::Edit { .. }
+                        | Action::Commits { .. }
+                        | Action::Step { .. }
+                        | Action::AddStep { .. }
+                ) {
+                    return Err(invalid("Expected a task transition."));
+                }
+                // Validate the transition against the edited dependencies and checklists
+                // while the entire change is still in memory under the same lock.
+                files.insert(path.clone(), editor.finish());
+                let draft = parse::project(root, &files)?;
+                editor = Editor::new(&files[&path])?;
+                editor.apply(
+                    draft.task(id).ok_or(Error::Missing)?,
+                    change.actor.as_deref(),
+                    *action,
+                    &history,
+                )?;
+            }
             editor
         }
         action => {
