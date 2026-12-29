@@ -36,6 +36,10 @@ busy. Pass `--port 0` for automatic allocation or `--port 9000` to require
 port 9000. An explicit nonzero port never changes on conflict. Stop the
 server with Ctrl+C. Agents can use the CLI independently of the server.
 
+To enable [documentation](documentation.md), set `docs = "docs"` under
+`[project]` in `diw.toml` or `.diw/config.toml`. Run the same `diw serve`
+command and open **Docs**. The path is relative to the project root.
+
 ## Directory projects
 
 Use `diw init --format directory` for a **new** project. This creates

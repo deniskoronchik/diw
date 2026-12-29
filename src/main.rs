@@ -31,6 +31,7 @@ const DEFAULT_PORT: u16 = 8787;
   diw serve              Start the dashboard in the standalone build
   diw serve --port 0     Use any free port
 
+To enable Docs, set docs = \"docs\" under [project] in diw.toml or .diw/config.toml.
 Run diw help <COMMAND> for details, e.g. diw help init."
 )]
 struct Options {
@@ -81,6 +82,9 @@ enum Mode {
     /// Resume an interrupted installation using the reported backup directory.
     Recover { backup: PathBuf },
     /// Start the local dashboard and print the URL to open.
+    ///
+    /// To browse and edit Markdown, set docs = "docs" under [project] in
+    /// diw.toml or .diw/config.toml. The folder is relative to the project root.
     Serve,
     #[command(hide = true)]
     Cli {
@@ -244,6 +248,7 @@ fn next_steps(directory: bool, guide: Option<&str>, custom_selection: bool, conf
     if cfg!(feature = "dashboard") {
         println!("Start the dashboard with diw serve (optional: --port 9000 or --port 0).");
         println!("Select Customize to preview your title, colors, logo, banner and mascot.");
+        println!("For documentation, set docs = \"docs\" under [project] in the settings file and open Docs.");
     }
     let config = if directory {
         Path::new(".diw/config.toml")

@@ -12,7 +12,7 @@ pub(super) fn initial_files(root: &Path) -> Files {
     let name = root.file_name().and_then(|n| n.to_str()).unwrap_or("diw");
     Files::from([
         ("metadata.toml".into(),format!("schema_version = 1\ncreated_with = \"{}\"\ncreated_at = {now}\n",env!("DIW_VERSION"))),
-        ("config.toml".into(),format!("[project]\nname = {}\nprefix = \"TASK\"\n\n[release]\nblocking_priorities = [\"P0\"]\n",toml_edit::Value::from(name)))
+        ("config.toml".into(),format!("[project]\nname = {}\nprefix = \"TASK\"\n# docs = \"docs\"  # Markdown folder relative to the project root\n\n[release]\nblocking_priorities = [\"P0\"]\n",toml_edit::Value::from(name)))
     ])
 }
 

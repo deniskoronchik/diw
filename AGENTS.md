@@ -69,6 +69,9 @@ Follow the [project language policy](CONTRIBUTING.md#language).
 
 ## Documentation and skills
 
+- Keep the dashboard launch command `diw serve`. The optional `project.docs`
+  setting in `diw.toml` or `.diw/config.toml` selects the documentation
+  folder relative to the project root. See [Docs](docs/documentation.md).
 - Check documentation and skill impact before finishing. Update affected
   guides in `docs/`, examples and the README alongside behavior changes.
 - When a documented workflow changes, update the relevant `SKILL.md` and

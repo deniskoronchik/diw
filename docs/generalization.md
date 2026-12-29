@@ -42,6 +42,7 @@ command. Your roadmap and artwork can stay where they are.
 | `--project PATH` | Select a directory project under `PATH/.diw/`. |
 | `--config PATH` | Read this file instead. Its directory becomes the project root. |
 | `project.roadmap` | Resolve from the project root. Defaults to `ROADMAP.md`. |
+| `project.docs` | Optional [documentation folder](documentation.md) under the project root. |
 | `--plan PATH` | Override the roadmap for this command. Resolve from the current working directory. |
 | Artwork paths | Resolve inside the project root, even when the roadmap lives elsewhere. |
 
@@ -85,6 +86,7 @@ only after adding the corresponding files.
 [project]
 name = "My Project"
 roadmap = "ROADMAP.md"
+# docs = "docs"
 
 [appearance]
 title = "Release tracker"

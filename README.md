@@ -52,6 +52,21 @@ existing project, use a real task ID. [Install a project skill](docs/generalizat
 with `diw init --agent codex` or `diw init --agent claude` if you prefer
 to keep a copy of the instructions in Git.
 
+### Open documentation on the board
+
+Add the following key to the existing `[project]` section of `diw.toml`
+or `.diw/config.toml` and choose a folder under the project root.
+
+```toml
+[project]
+docs = "docs"
+```
+
+Run `diw serve` as usual and open **Docs**. Browse nested Markdown files,
+follow links, jump to headings and view images. Use **Edit**, **Preview**
+and **Save** to update a file in place. See the [documentation guide](docs/documentation.md)
+for paths, links and concurrent edits.
+
 ### Choose the dashboard port
 
 | Command | Behavior on `127.0.0.1` |
@@ -106,7 +121,8 @@ cargo build --release
 ```
 
 Cargo runs `npm ci` in `frontend/` on a fresh checkout and rebuilds the
-dashboard when its sources change. `npm run package` remains a shortcut
+dashboard when its sources change. After pulling dependency changes into
+an existing checkout, run `npm --prefix frontend ci`. `npm run package` remains a shortcut
 for `cargo build --release --locked`.
 
 Copy `target/release/diw` (Windows uses `diw.exe`) to a directory on your

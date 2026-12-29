@@ -82,7 +82,7 @@ export interface Directory {
 
 export interface Plan {
   directory?: Directory;
-  project: { name: string; roadmap: string };
+  project: { name: string; roadmap: string; docs?: string };
   appearance: {
     title: string;
     subtitle: string;

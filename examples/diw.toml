@@ -2,6 +2,7 @@
 [project]
 # name = "My Project"       # Defaults to the directory name
 roadmap = "ROADMAP.md"
+# docs = "docs"             # Browse and edit Markdown in this project folder
 
 [appearance]
 # Preview changes with Customize in the dashboard. Run diw customize for details.

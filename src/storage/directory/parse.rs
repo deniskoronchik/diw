@@ -37,6 +37,7 @@ struct Estimation {
 struct ProjectInfo {
     name: Option<String>,
     prefix: Option<String>,
+    docs: Option<std::path::PathBuf>,
 }
 
 #[derive(Deserialize)]
@@ -227,9 +228,9 @@ fn task(path: &str, doc: &Document) -> Result<Task, Issue> {
     })
 }
 
-fn config(files: &Files) -> Result<Config, Issue> {
+fn config(raw: &str) -> Result<Config, Issue> {
     let config = "config.toml";
-    let mut cfg: Config = decode(config, files.get(config).map_or("", String::as_str))?;
+    let mut cfg: Config = decode(config, raw)?;
     cfg.appearance.validate().map_err(|e| invalid(config, e))?;
     if cfg
         .estimation
@@ -331,27 +332,39 @@ impl Parsed {
     }
 }
 
+pub(super) fn settings(root: &Path, raw: &str) -> Result<Settings, Issue> {
+    config(raw).map(|cfg| cfg.settings(root))
+}
+
+impl Config {
+    fn settings(self, root: &Path) -> Settings {
+        Settings {
+            project: Project {
+                name: self.project.name.unwrap_or_else(|| {
+                    root.file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into()
+                }),
+                roadmap: root.join(".diw"),
+                docs: self.project.docs,
+            },
+            release: self.release,
+            appearance: self.appearance,
+        }
+    }
+}
+
 pub(super) fn inspect(root: &Path, files: &Files, errors: &mut Vec<Issue>) -> Parsed {
-    let cfg = config(files).unwrap_or_else(|e| {
+    let mut cfg = config(files.get("config.toml").map_or("", String::as_str)).unwrap_or_else(|e| {
         errors.push(e);
         Config::default()
     });
-    let settings = Settings {
-        project: Project {
-            name: cfg.project.name.unwrap_or_else(|| {
-                root.file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into()
-            }),
-            roadmap: root.join(".diw"),
-        },
-        release: cfg.release,
-        appearance: cfg.appearance,
-    };
+    let tags = std::mem::take(&mut cfg.tags);
+    let settings = cfg.settings(root);
     let dir = Directory {
         schema_version: 1,
-        tags: cfg.tags,
+        tags,
         groups: vec![],
         releases: vec![],
         review: 0,
