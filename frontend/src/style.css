@@ -455,6 +455,28 @@ dialog {
   gap: clamp(8px, 1.5vw, 14px);
   padding: min(20px, 3dvh) var(--task-padding) min(12px, 2dvh);
 }
+.task-editor-heading :is(input, textarea) {
+  min-height: 32px;
+  padding: 3px 8px;
+}
+.task-editor-heading input.code {
+  width: 100%;
+  line-height: 1.5;
+}
+.task-editor-heading .task-title {
+  min-width: 0;
+  field-sizing: content;
+  resize: none;
+  max-height: min(4.5em, 18dvh);
+  font-size: clamp(18px, 2.2vw, 25px);
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.25;
+}
+#create-task .task-editor-heading {
+  align-items: center;
+  grid-template-columns: clamp(90px, 15vw, 112px) minmax(0, 1fr) auto;
+}
 .task-editor-heading .code {
   min-width: 0;
   font-size: 13px;
@@ -967,28 +989,5 @@ footer {
     flex-wrap: wrap;
     gap: 6px;
     padding-inline: 14px;
-  }
-}
-.directory-fields {
-  min-width: 0;
-  padding: 0;
-  margin: 0;
-  border: none;
-}
-.directory-dialog {
-  overflow-wrap: anywhere;
-}
-.selection-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 12px;
-}
-.directory-dialog .error {
-  position: sticky;
-  bottom: 0;
-}
-@media (max-width: 760px) {
-  .selection-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

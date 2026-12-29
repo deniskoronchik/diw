@@ -34,6 +34,15 @@ pub struct Change {
     pub operation: Action,
 }
 
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct InitialContent {
+    description: String,
+    criteria: Vec<Step>,
+    steps: Vec<Step>,
+    notes: String,
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {
@@ -41,6 +50,8 @@ pub enum Action {
         title: String,
         #[serde(default)]
         fields: Fields,
+        #[serde(default)]
+        content: Box<InitialContent>,
     },
     Edit {
         fields: Fields,
@@ -232,6 +243,17 @@ impl Editor {
             .append(key, text, self.newline);
         Ok(())
     }
+    fn initial_text(&mut self, key: &str, text: &str) -> Result<(), Error> {
+        let text = text.trim();
+        if !text.is_empty() {
+            self.append(key, text)?;
+            let doc = Document::from_parts(&self.header, &self.body).map_err(invalid)?;
+            if doc.section(key) != text {
+                return Err(invalid(format!("Use ### or deeper headings inside {key}.")));
+            }
+        }
+        Ok(())
+    }
     fn result(&mut self, changes: &str, evidence: &str) -> Result<(), Error> {
         self.append("Result", line(changes)?)?;
         self.append("Verification", line(evidence)?)
@@ -399,7 +421,11 @@ pub(crate) fn update(root: &Path, id: &str, change: Change) -> Result<Plan, Erro
     let target = dir.join(&path);
     let create = matches!(change.operation, Action::Create { .. });
     let mut editor = match change.operation {
-        Action::Create { title, fields } => {
+        Action::Create {
+            title,
+            fields,
+            content,
+        } => {
             if files.contains_key(&path) {
                 return Err(invalid("Task already exists."));
             }
@@ -409,6 +435,13 @@ pub(crate) fn update(root: &Path, id: &str, change: Change) -> Result<Plan, Erro
                 Value::from(line(&title)?)
             ))?;
             editor.fields(fields)?;
+            editor.initial_text("Description", &content.description)?;
+            editor.checklist(
+                "Acceptance criteria",
+                content.criteria.into_iter().map(Some).collect(),
+            )?;
+            editor.checklist("Steps", content.steps.into_iter().map(Some).collect())?;
+            editor.initial_text("Notes", &content.notes)?;
             editor
         }
         Action::Save {

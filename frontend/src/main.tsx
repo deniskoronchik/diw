@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { fetchPlan, statuses, type Plan, type Task } from './plan';
 import { TaskDialog } from './TaskDialog';
 import { PrioritySelect } from './PrioritySelect';
-import { DirectoryDialog } from './DirectoryDialog';
+import { CreateTaskDialog } from './TaskSettings';
 import { DashboardHero } from './DashboardHero';
 import { CustomizeDialog } from './CustomizeDialog';
 import { Documentation, useDocRoute } from './Documentation';
@@ -354,7 +354,7 @@ function Tracker() {
               />
             )}
             {dir && creating && (
-              <DirectoryDialog plan={plan} groupId={phaseId}
+              <CreateTaskDialog plan={plan} groupId={phaseId}
                 close={() => setCreating(false)}
                 saved={(next, id) => {
                   setPlan(next);

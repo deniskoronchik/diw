@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Create directory tasks with the same pinned properties and dependency
+  picker as the task editor. Save the description, acceptance criteria,
+  steps and notes with the new task.
 - Open the same wider [task editor](docs/graph.md#open-a-task) from the list
   and graph in either roadmap format. The title, task properties and action
   buttons stay visible as you scroll through the details. Choose a status

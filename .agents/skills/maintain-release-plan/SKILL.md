@@ -36,6 +36,10 @@ tag IDs. Validate the result with `check --json`. Follow
 [the storage guide](../../../docs/storage.md) for directory fields. Never
 import a roadmap or modify schema metadata while editing tasks.
 
+In the dashboard, [New task](../../../docs/graph.md#create-a-task) saves
+the description, acceptance criteria, dependencies, steps and notes together.
+Check the selected group before creating the task. New tasks start in **To do**.
+
 The phase and field rules below apply to single-file projects.
 
 ## Choose the task and phase

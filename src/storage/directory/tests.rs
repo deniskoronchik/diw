@@ -213,6 +213,52 @@ fn change(p: &Plan, operation: Action) -> Change {
 }
 
 #[test]
+fn create_saves_initial_sections_together_or_leaves_no_file() {
+    let files = fixture();
+    let tmp = materialize(&files);
+    let root = tmp.path();
+    let before = parse::project(root, &files).unwrap();
+    let create = |content: serde_json::Value| {
+        let operation = serde_json::from_value(serde_json::json!({
+            "action": "create", "title": "Check the output",
+            "fields": {"group": "export", "depends_on": ["NOTE-001"]},
+            "content": content
+        }))
+        .unwrap();
+        update(root, "NOTE-004", change(&before, operation))
+    };
+    for bad in [
+        serde_json::json!({"description": "First line\n## Result\nUnexpected section"}),
+        serde_json::json!({"notes": "~~~\nUnclosed"}),
+        serde_json::json!({"steps": [{"title": " ", "status": "todo"}]}),
+    ] {
+        assert!(create(bad).is_err());
+        assert_eq!(load(root).unwrap(), files);
+    }
+    let text = "Check exports.\n\n~~~\n## Steps\n~~~";
+    create(serde_json::json!({
+        "description": text,
+        "criteria": [{"title": "No data loss", "status": "todo"}],
+        "steps": [{"title": "Collect input", "status": "done"},
+                  {"title": "Compare files", "status": "todo"}],
+        "notes": "Use the fixture."
+    }))
+    .unwrap();
+    let plan = select(root).read().unwrap();
+    let task = plan.task("NOTE-004").unwrap();
+    let d = task.details.as_ref().unwrap();
+    assert_eq!(d.description, text);
+    assert_eq!(d.criteria[0].title, "No data loss");
+    assert_eq!(d.notes, "Use the fixture.");
+    assert_eq!(task.steps[0].status.as_str(), "done");
+    assert_eq!(task.steps[1].title, "Compare files");
+    assert_eq!(task.depends_on, ["NOTE-001"]);
+    let mut after = load(root).unwrap();
+    after.remove("tasks/NOTE-004.md");
+    assert_eq!(after, files);
+}
+
+#[test]
 fn preserves_unknown_fields_and_fences_and_only_changes_one_file() {
     let mut files = fixture();
     let path = "tasks/NOTE-002.md";

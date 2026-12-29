@@ -21,6 +21,22 @@ From the source checkout, run `npm run demo` to try a local copy of
 4. Choose **Back to results** to restore the previous graph. Press Escape
    or click the background to clear the selection.
 
+## Create a task
+
+In a directory project, choose **New task**. Enter a unique task ID and
+title at the top. The selected group is filled in for you. Use the same
+property controls as in the task editor to change the priority, assignee,
+group or release, search for dependencies and select tags.
+
+Add a description, use **+ Add criterion** for each expected outcome and
+**+ Add step** for each action. Notes can include links and context. Use
+`###` or deeper headings within descriptions and notes because `##`
+starts a task section.
+
+Choose **Create task** to save everything in one Markdown file. New tasks
+start in **To do**. Open the saved task to change its status or record
+verification. **Cancel** discards the draft.
+
 ## Open a task
 
 Select a row in **List**, or select a card in **Graph** and choose
