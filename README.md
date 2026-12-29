@@ -24,10 +24,18 @@ in the same pull request.
 
 ## Quick start
 
-Put the [standalone executable](#build-the-executable) on your PATH. It
-includes the CLI, dashboard, starter files and agent instructions. If you
-keep the executable in the project root, use `.\diw.exe` in PowerShell
-or `./diw` on macOS and Linux. Try these commands in an empty directory.
+The standalone executable includes the CLI, dashboard, starter files and
+agent instructions.
+
+- **Windows x64** — Download the ZIP and its `.sha256` file from the
+  [latest release](https://github.com/deniskoronchik/diw/releases/latest).
+  Compare the hash from `Get-FileHash .\diw-*.zip -Algorithm SHA256` in
+  PowerShell with the checksum, then extract `diw.exe` to a folder on your PATH.
+- **macOS and Ubuntu** — [Ask a coding agent to install diw](#install-with-a-coding-agent)
+  or [build it yourself](#build-the-executable).
+
+Try these commands in an empty directory. If you keep the executable in
+that directory, use `.\diw.exe` in PowerShell or `./diw` on macOS and Linux.
 
 ```sh
 diw init
@@ -49,6 +57,28 @@ version under the project name.
 `diw init` creates a [starter roadmap](examples/starter.md) and a
 [diw.toml](examples/diw.toml) configuration file. Existing files are preserved.
 To use another roadmap, pass `--plan path/to/tasks.md` to each command.
+
+### Install with a coding agent
+
+On macOS or Ubuntu, paste this prompt into a coding agent that can run
+terminal commands on your machine and access GitHub.
+
+```text
+Build and install diw from https://github.com/deniskoronchik/diw for my user.
+Detect my OS and shell. Check for Git, stable Rust with Cargo, Node.js 24
+with npm, and the native build tools (Xcode Command Line Tools on macOS
+or build-essential on Ubuntu). Install missing prerequisites. Ask before
+using sudo or replacing an existing installation.
+
+Clone the latest published release tag into a temporary directory.
+From the repository root, run cargo build --release --locked with the
+dashboard enabled. Install target/release/diw in ~/.local/bin and add
+that directory to my shell's PATH if needed.
+
+In a fresh shell, verify command -v diw and diw --version against the tag.
+Run diw init and diw list --ready in a new temporary directory. Leave my
+projects untouched. Report the installed path, version and test result.
+```
 
 ### Give your agent the workflow
 
@@ -146,7 +176,7 @@ Both Cargo profiles include the dashboard. From the repository root, run
 `cargo build` for a debug binary in `target/debug/` or build a release with
 
 ```sh
-cargo build --release
+cargo build --release --locked
 ```
 
 Cargo runs `npm ci` in `frontend/` on a fresh checkout and rebuilds the
