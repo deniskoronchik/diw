@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { fetchPlan, statuses, type Plan, type Task } from './plan';
-import { PrioritySelect } from './PrioritySelect';
 import { TaskDialog } from './TaskDialog';
+import { PrioritySelect } from './PrioritySelect';
 import { DirectoryDialog } from './DirectoryDialog';
 import { DashboardHero } from './DashboardHero';
 import { CustomizeDialog } from './CustomizeDialog';
@@ -10,6 +10,7 @@ import { Documentation, useDocRoute } from './Documentation';
 import { TaskGraph, useGraphPreferences } from './TaskGraph';
 import './style.css';
 import './choice-select.css';
+import './task-properties.css';
 import './customize.css';
 import './documentation.css';
 import './graph.css';
@@ -352,18 +353,17 @@ function Tracker() {
                 }}
               />
             )}
-            {dir && (editing || creating) && (
-              <DirectoryDialog plan={plan} task={editing} groupId={phaseId}
-                close={() => { setEditing(undefined); setCreating(false); }}
-                saved={(next, id, stayOpen) => {
+            {dir && creating && (
+              <DirectoryDialog plan={plan} groupId={phaseId}
+                close={() => setCreating(false)}
+                saved={(next, id) => {
                   setPlan(next);
                   setMessage(id + ' saved');
-                  setEditing(stayOpen ? next.phases.flatMap((p) => p.tasks).find((t) => t.id === id) : undefined);
                   setCreating(false);
                 }}
               />
             )}
-            {editing && !dir && (
+            {editing && (
               <TaskDialog
                 task={editing}
                 plan={plan}

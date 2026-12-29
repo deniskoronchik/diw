@@ -1,0 +1,228 @@
+.task-properties {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 var(--task-padding) min(16px, 2.5dvh);
+  margin: 0;
+  border: 0;
+  anchor-name: --task-properties;
+}
+.property-fields {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.task-properties > label,
+.property-summary,
+.property-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: relative;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 15px;
+}
+.property-fields input,
+.property-count {
+  border: 1px solid transparent;
+  color: #414660;
+  background: #f5f6fa;
+  line-height: 1.4;
+}
+.property-fields label {
+  flex: 1;
+}
+.property-fields svg {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  color: var(--muted);
+  z-index: 1;
+  pointer-events: none;
+}
+.property-fields select,
+.property-fields input,
+.property-count {
+  min-width: 0;
+  min-height: 32px;
+  margin: 0;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.property-fields select,
+.property-fields input {
+  padding: 4px 7px 4px 29px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.task-properties > label {
+  flex: none;
+}
+.task-properties > label .choice-select {
+  margin: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.task-properties .status-select {
+  field-sizing: content;
+  min-width: 90px;
+}
+.property-summary .status-select {
+  color: var(--choice-ink);
+  background: var(--choice-bg);
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 650;
+  padding-inline: 12px;
+}
+.property-summary .status-select,
+.property-summary .priority {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  min-width: 56px;
+}
+.property-count {
+  flex: none;
+  padding: 4px 9px;
+  gap: 6px;
+}
+.property-count:hover,
+.property-fields input:hover {
+  border-color: #c9c8df;
+  color: var(--control);
+}
+.property-picker {
+  width: min(360px, 86vw);
+  max-height: 62dvh;
+  padding: 14px;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px #21203f26;
+  overscroll-behavior: contain;
+}
+@supports (top: anchor(bottom)) {
+  @media (min-height: 700px) {
+    .property-picker {
+      position-anchor: --task-properties;
+      inset: min(calc(anchor(bottom) + 6px), 36dvh) anchor(right) auto auto;
+      margin: 0;
+    }
+  }
+}
+.property-picker .line button {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 13px;
+  color: var(--purple);
+}
+.property-picker input[type='search'] {
+  margin-top: 10px;
+  width: 100%;
+  min-height: 34px;
+}
+.property-choices {
+  margin-top: 8px;
+  max-height: min(32dvh, 300px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.task-dialog .property-choices .check-item {
+  margin: 0;
+  padding: 8px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.property-choices .check-item:hover {
+  background: #f5f6fa;
+}
+@media (max-width: 730px) {
+  .task-properties {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .property-fields {
+    order: 1;
+    flex-basis: 100%;
+    gap: 4px;
+  }
+  .property-fields svg {
+    left: 5px;
+    bottom: 9px;
+    height: 14px;
+    width: 14px;
+  }
+  .property-fields label :is(input, select) {
+    padding-left: 22px;
+    font-size: 12px;
+  }
+  .task-properties .property-fields select {
+    padding-right: 6px;
+  }
+  .property-count {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 360px) {
+  .task-properties {
+    column-gap: 4px;
+  }
+  .task-properties select.choice-select {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .property-priority select.choice-select {
+    min-width: 48px;
+  }
+  .property-count {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .property-fields svg {
+    display: none;
+  }
+  .property-fields label :is(input, select) {
+    padding-left: 6px;
+  }
+}
+@supports (appearance: base-select) {
+  /* Keep the native picker but give long selected titles a shrinkable text box. */
+  .task-dialog select.project-select {
+    --title-size: 14px;
+    font-size: 0;
+    line-height: 0;
+    gap: 0;
+  }
+  .task-dialog .property-fields select.project-select {
+    --title-size: 13px;
+  }
+  .task-dialog select.project-select::before {
+    content: attr(data-title);
+    font-size: var(--title-size);
+    line-height: 1.4;
+    margin-right: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .project-select::picker-icon {
+    margin-left: auto;
+  }
+  @media (max-width: 730px) {
+    .task-dialog .property-fields select.project-select {
+      --title-size: 12px;
+    }
+  }
+}

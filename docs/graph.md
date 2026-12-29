@@ -21,8 +21,34 @@ From the source checkout, run `npm run demo` to try a local copy of
 4. Choose **Back to results** to restore the previous graph. Press Escape
    or click the background to clear the selection.
 
-Select the same card again or choose **Open task** to inspect or edit it.
-Saving uses the same task editor and version checks as **List**.
+## Open a task
+
+Select a row in **List**, or select a card in **Graph** and choose
+**Open task**. Selecting the same card twice also opens it. Both roadmap
+formats use the same editor. The task ID and title stay at the top, with
+**Status**, **Priority** and the other task properties pinned just below.
+**Cancel** and **Save changes** stay at the bottom as you scroll through
+the description, steps and results. Each dependency
+shows its ID, title and status, even outside the current filter.
+
+Choose **Status** beside **Priority** above the description. The menu
+uses the graph's status colors. If a change needs a name or reason, the
+field appears below the properties. Review the criteria, edit steps and
+link commits. **Save changes** submits the edits together.
+**Cancel** discards the draft. If another writer changed the project,
+refresh and review the current task before applying your changes again.
+
+Single-file roadmaps store acceptance text without a separate description.
+Directory tasks can include a description, checklist criteria and notes.
+In directory projects, the labeled fields above **Description** let you
+edit the priority, assignee, group, release and dependencies. Group and
+release menus show full names and mark the current selection. Group colors
+match the graph lanes.
+Select the chain icon to search for dependencies by ID or title. Check or
+clear tasks, then choose **Done** to return to the draft. The tag icon
+opens the project's registered tags. Both icons show the selection count.
+Use **Save changes** to apply the draft. See [task lifecycle](workflow.md#task-lifecycle)
+for the available transitions.
 
 ## Read the connections
 

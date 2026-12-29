@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+- Open the same wider [task editor](docs/graph.md#open-a-task) from the list
+  and graph in either roadmap format. The title, task properties and action
+  buttons stay visible as you scroll through the details. Choose a status
+  beside the priority and save checklist and status changes together. Group and
+  release menus highlight the current selection.
 - Identify priorities by color across the task editor, list and graph.
   The priority menu also shows the urgency of each level in supported browsers.
 - Explore dependencies across groups and phases in the dashboard's
